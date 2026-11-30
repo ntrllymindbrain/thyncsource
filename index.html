@@ -682,7 +682,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v1.89</div>
+    <div class="ver">v1.90</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -692,7 +692,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <button id="tab-out" role="tab" aria-selected="true">表示</button>
     </div>
     <div class="spacer"></div>
-    <label class="chk" for="hide-done"><input type="checkbox" id="hide-done" checked>完了ノードを隠す</label>
+    <label class="chk" for="hide-done" title="完了したbulletを箇条書きの欄で隠す（表示・PDFには出ます。中のラベルも参照できます）"><input type="checkbox" id="hide-done" checked>完了ノードを隠す</label>
     <label class="chk" for="show-tags" title="表示に #タグ・@タグを出す（#sec などの記法のタグは出しません）"><input type="checkbox" id="show-tags">タグを表示</label>
     <button id="btn-wf" type="button" aria-expanded="false">Workflowy接続</button>
     <a class="btn-link" id="btn-manual" href="https://claude.ai/artifact/WohQ54bbMg7rzVXwdXisrX" target="_blank" rel="noopener" title="記法とショートカットの仕様書（別のタブで開きます）">マニュアル</a>
@@ -848,7 +848,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
     <div class="kp-head"><b>ショートカット（Mac）</b><button type="button" id="kp-close">閉じる</button></div>
     <div class="kp-body">
       <h4>Workflowyと同じもの</h4><table><tr><td><kbd>Enter</kbd></td><td>次のbulletを作る（子がある行の末尾では最初の子）</td></tr><tr><td><kbd>⌘+クリック（タグ・コードの上）</kbd></td><td>そのタグ・コードを消す（#タグ・@タグ・{lbl:…}・{ref:…} など。{sc:…} のような囲みは中身を残して外す）</td></tr><tr><td><kbd>Tab ／ Shift+Tab</kbd></td><td>階層を下げる／上げる（子も一緒）</td></tr><tr><td><kbd>⌘+Shift+↑ ／ ↓</kbd></td><td>上下に移動（階層はできるだけ保つ）</td></tr><tr><td><kbd>⌥+⌘+↑ ／ ↓</kbd></td><td>前／次の兄弟へカーソルを移す</td></tr><tr><td><kbd>↑ ／ ↓</kbd></td><td>横の位置をそのままに、上／下の行へカーソルを移す（bulletをまたいでも）</td></tr><tr><td><kbd>⌥+← ／ →</kbd></td><td>このbulletの文頭／文末へカーソルを移す</td></tr><tr><td><kbd>⌘+Enter</kbd></td><td>完了にする／戻す</td></tr><tr><td><kbd>⌘+Shift+D</kbd></td><td>bulletを子ごとすぐ下に複製（中の {lbl:…} は付け替える：zzzb のような連番なら zzzc と続け、それ以外はランダムの3字。範囲を選んでいるときはまとめて）</td></tr><tr><td><kbd>⌘+Shift+Backspace</kbd></td><td>削除</td></tr><tr><td><kbd>Backspace（行頭）</kbd></td><td>前の行につなぐ（子は前の行の子になる）</td></tr><tr><td><kbd>⇧+⌥+⌘+↑ ／ ↓</kbd></td><td>このbulletの変更履歴を開く（↑↓で選び Return で差し替え・Escで閉じる・各版を「コピー」できる）</td></tr><tr><td><kbd>⌘+Shift+M</kbd></td><td>ミラーをコピー（「((」でミラー元を探す）</td></tr><tr><td><kbd>⌘+B ／ I ／ U</kbd></td><td>太字／斜体／下線</td></tr><tr><td><kbd>⌘+Shift+X</kbd></td><td>取り消し線</td></tr><tr><td><kbd>⌘+Shift+C</kbd></td><td>コード</td></tr><tr><td><kbd>⌘+K</kbd></td><td>選んだ文字をリンクにする</td></tr><tr><td><kbd>⌘+O</kbd></td><td>完了した項目の表示／非表示</td></tr><tr><td><kbd>⌘+S</kbd></td><td>履歴に記録</td></tr><tr><td><kbd>⌘+Z ／ ⌘+Y ／ ⌘+Shift+Z</kbd></td><td>取り消し／やり直し</td></tr><tr><td><kbd>⌘+.</kbd></td><td>カーソルのあるbulletにズーム</td></tr><tr><td><kbd>⌘+,</kbd></td><td>ひとつ上へズームアウト</td></tr><tr><td><kbd>黒丸をクリック</kbd></td><td>そのbulletにズーム</td></tr><tr><td><kbd>黒丸をドラッグ</kbd></td><td>そのbulletを子ごと移動（右へずらして落とすと子になる）</td></tr><tr><td><kbd>Shift+黒丸をクリック</kbd></td><td>範囲を選ぶ（選んだあと ⌘+C／⌘+X／Delete／Tab）</td></tr><tr><td><kbd>▾ ／ ▸</kbd></td><td>子を閉じる／開く</td></tr><tr><td><kbd>⌘+⌥+F</kbd></td><td>検索と置換（Enterで次、Shift+Enterで前、⌘+G／⌘+Shift+Gでも移動。置換欄でEnterは1か所、⌘+Enterはすべて）</td></tr><tr><td><kbd>⌘+/</kbd></td><td>この一覧</td></tr></table>
-      <h4>thyncSource独自</h4><p style="font-size:12px;color:var(--muted)">この一覧の {lbl:xxx} の <b>xxx</b> は「ランダムの3字」の意味です（押すたびに、まだ使っていない小文字3字が入ります）。自分用のショートカットでも {lbl:xxx} と書けば同じになります。</p><table><tr><td><kbd>⌘+⌥+Shift+R</kbd></td><td>{ref:▮}</td></tr><tr><td><kbd>⌘+⌥+Shift+L</kbd></td><td>{lbl:xxx}（xxx はまだ使っていない小文字3字のランダム）</td></tr><tr><td><kbd>⌘+⌥+Shift+K</kbd></td><td>{sc:▮}（小型大文字。選んだ文字があれば囲む）</td></tr><tr><td><kbd>⌘+⌥+Shift+B</kbd></td><td>{boten:▮}（傍点。選んだ文字があれば囲む）</td></tr><tr><td><kbd>⌘+⌥+Shift+D</kbd></td><td>#draft</td></tr><tr><td><kbd>⌘+⌥+1</kbd></td><td>#sec</td></tr><tr><td><kbd>⌘+⌥+5</kbd></td><td>#ex {lbl:xxx}（xxx はまだ使っていない小文字3字。#ex {lbl:zzz} の子なら zzza, zzzb…）</td></tr><tr><td><kbd>⇧+⌥+⌘+5</kbd></td><td>#ex {lbl:xxx}（xxx はいつもランダムの3字）</td></tr><tr><td><kbd>^+⌘+Shift+5</kbd></td><td>#ex {lbl:xxx} #gl（グロス付きの例文。xxx はランダムの3字）</td></tr><tr><td><kbd>⇧+⌥+⌘+1</kbd></td><td>#sec {lbl:xxx}（xxx はランダムの3字）</td></tr><tr><td><kbd>⌘+⌥+Shift+M</kbd></td><td>カーソルの行をメモ集へ</td></tr><tr><td><kbd>⌘+⌥+E</kbd></td><td>表示で選んだ範囲を編集欄で開く</td></tr><tr><td><kbd>Shift+Return</kbd></td><td>カーソルの場所に #p（そこで段落を改める）</td></tr><tr><td><kbd>Shift+⌥+Return</kbd></td><td>カーソルの場所に #br（そこで字下げなしに改行）</td></tr><tr><td><kbd>⌘+Return</kbd></td><td>表示の中の編集欄：確定して表示に戻る</td></tr><tr><td><kbd>⌘+Shift+V</kbd></td><td>書式を落として文字だけ貼る（ふつうの ⌘V は太字・斜体を保つ）</td></tr><tr><td><kbd>Esc</kbd></td><td>編集欄を閉じる</td></tr><tr><td><kbd>⌥+クリック</kbd></td><td>表示の上で、その文のbulletにズーム</td></tr><tr><td><kbd>⌥+⌘+＝ ／ −</kbd></td><td>拡大／縮小（書いている欄ではコード、それ以外では表示）</td></tr><tr><td><kbd>⌥+⌘+0</kbd></td><td>拡大・縮小を100%に戻す</td></tr><tr><td><kbd>{lbl:…}・{ref:…} などをダブルクリック</kbd></td><td>その記法をまるごとクリップボードにコピー</td></tr><tr><td><kbd>{lbl:…}・{ref:…} などをドラッグ</kbd></td><td>その記法を落とした場所へ移す（クリックはふつうの文字の編集）</td></tr><tr><td><kbd>Shift+↑ ／ ↓</kbd></td><td>最初／最後の表示行で押すとbullet全体を選び、続けて押すと上下の兄弟を選択に加える。その向きに兄弟がなければ、親のbullet（と子全部）まで広げる</td></tr></table>
+      <h4>thyncSource独自</h4><p style="font-size:12px;color:var(--muted)">この一覧の {lbl:xxx} の <b>xxx</b> は「ランダムの3字」の意味です（押すたびに、まだ使っていない小文字3字が入ります）。自分用のショートカットでも {lbl:xxx} と書けば同じになります。</p><table><tr><td><kbd>⌘+⌥+Shift+R</kbd></td><td>{ref:▮}</td></tr><tr><td><kbd>⌘+⌥+Shift+L</kbd></td><td>{lbl:xxx}（xxx はまだ使っていない小文字3字のランダム）</td></tr><tr><td><kbd>⌘+⌥+Shift+K</kbd></td><td>{sc:▮}（小型大文字。選んだ文字があれば囲む）</td></tr><tr><td><kbd>⌘+⌥+Shift+B</kbd></td><td>{boten:▮}（傍点。選んだ文字があれば囲む）</td></tr><tr><td><kbd>⌘+⌥+Shift+D</kbd></td><td>#draft</td></tr><tr><td><kbd>⌘+⌥+1</kbd></td><td>#sec</td></tr><tr><td><kbd>⌘+⌥+5</kbd></td><td>#ex {lbl:xxx}（xxx はまだ使っていない小文字3字。#ex {lbl:zzz} の子なら zzza, zzzb…）</td></tr><tr><td><kbd>⇧+⌥+⌘+5</kbd></td><td>#ex {lbl:xxx}（xxx はいつもランダムの3字）</td></tr><tr><td><kbd>^+⌘+Shift+5</kbd></td><td>#ex {lbl:xxx} #gl（グロス付きの例文。xxx はランダムの3字）</td></tr><tr><td><kbd>⇧+⌥+⌘+1</kbd></td><td>#sec {lbl:xxx}（xxx はランダムの3字）</td></tr><tr><td><kbd>⌘+⌥+Shift+M</kbd></td><td>カーソルの行をメモ集へ</td></tr><tr><td><kbd>⌘+⌥+E</kbd></td><td>表示で選んだ範囲を編集欄で開く</td></tr><tr><td><kbd>Shift+Return</kbd></td><td>改段落込みの改行：カーソルの所で次のbulletを作り、頭に「#p 」を置く（そこで段落が改まる）</td></tr><tr><td><kbd>Shift+⌥+Return</kbd></td><td>カーソルの場所に #br（そこで字下げなしに改行）</td></tr><tr><td><kbd>⌘+Return</kbd></td><td>表示の中の編集欄：確定して表示に戻る</td></tr><tr><td><kbd>⌘+Shift+V</kbd></td><td>書式を落として文字だけ貼る（ふつうの ⌘V は太字・斜体を保つ）</td></tr><tr><td><kbd>Esc</kbd></td><td>編集欄を閉じる</td></tr><tr><td><kbd>⌥+クリック</kbd></td><td>表示の上で、その文のbulletにズーム</td></tr><tr><td><kbd>⌥+⌘+＝ ／ −</kbd></td><td>拡大／縮小（書いている欄ではコード、それ以外では表示）</td></tr><tr><td><kbd>⌥+⌘+0</kbd></td><td>拡大・縮小を100%に戻す</td></tr><tr><td><kbd>{lbl:…}・{ref:…} などをダブルクリック</kbd></td><td>その記法をまるごとクリップボードにコピー</td></tr><tr><td><kbd>{lbl:…}・{ref:…} などをドラッグ</kbd></td><td>その記法を落とした場所へ移す（クリックはふつうの文字の編集）</td></tr><tr><td><kbd>Shift+↑ ／ ↓</kbd></td><td>最初／最後の表示行で押すとbullet全体を選び、続けて押すと上下の兄弟を選択に加える。その向きに兄弟がなければ、親のbullet（と子全部）まで広げる</td></tr></table>
       <p style="font-size:12px;color:var(--muted)">自分用のショートカット（このブラウザだけに保存）は、右端のショートカットのアイコン →「＋ 自分用を追加」で登録できます。</p>
       <h4>覚え書き：ふりがな</h4><table><tr><td><kbd>{rubi:漢字}{かんじ}</kbd></td><td>漢字の上に「かんじ」（まとめて振る）。{rubi:漢字|かんじ} とも書ける</td></tr><tr><td><kbd>{rubi:東京|とう きょう}</kbd></td><td>読みを空白か「・」で字の数だけ区切ると、1字ずつ振る（行の折り返しでも字と読みが離れない）。1字に3字以上の読みがあるときは、字の間が空かないよう熟語としてまとめて振る</td></tr><tr><td><kbd>⌘+⌥+Shift+Y</kbd></td><td>選んだ文字を {rubi:…}{} で囲み、読みの所にカーソル（何も選んでいなければ漢字の所に）</td></tr></table>
       <h4>覚え書き：文書をそこで終える・外す</h4><table><tr><td><kbd>#doc #null</kbd></td><td>その文書を丸ごと表示・PDFから外す（ほかの文書に集中したいとき）。完了にするか #null を消すと戻る</td></tr><tr><td><kbd>#terminate</kbd></td><td>このbulletから下（文書の後ろ全部）を表示・PDFに出さない。そのbulletを完了（⌘Return）にすると効かなくなる</td></tr></table>
@@ -1876,7 +1876,7 @@ function compileOne(tree, opts) {
     } else if (b.type === "p") {
       let out = "", prev = null;
       let brk = false;
-      for (const p of b.parts) { if (brk) out += "<br>"; else if (prev !== null && needSpace(prev, p.text)) out += " "; brk = !!p.br; out += `<span class="bk${p.mirror !== undefined ? " mir" : ""}${p.done ? " done" : ""}"${cAttr(p.line)}>` +
+      for (const p of b.parts) { if (brk) out += "<br>"; else if (prev !== null && needSpace(prev, p.text)) out += " "; brk = !!p.br; out += `<span class="bk${p.mirror !== undefined ? " mir" : ""}"${cAttr(p.line)}>` +
         (p.mirror !== undefined ? `<button type="button" class="mir-mark" data-mirror-src="${p.mirror}" title="ミラー：押すと元の場所へ">◇</button>` : "") + R(p.text) + fnHTML(p.fns) + `</span>`; prev = p.text; }
       html += `<p${at}>${out}</p>`;
     } else if (b.type === "ex") {
@@ -1985,7 +1985,7 @@ function renderInner() {
   const active = editors.find(ed => ed.box.contains(ae));
   const sS = ae && ae.selectionStart !== undefined ? ae.selectionStart : 0, sE = ae && ae.selectionEnd !== undefined ? ae.selectionEnd : 0;
   const tree = parseSource(src.value);
-  const res = compile(tree, { showTags: $("show-tags").checked, hideCompleted: $("hide-done").checked, collapsed: typeof collapsedKeys !== "undefined" ? collapsedKeys : null, rootAsDoc: !!(typeof wf !== "undefined" && wf) });
+  const res = compile(tree, { showTags: $("show-tags").checked, hideCompleted: false, collapsed: typeof collapsedKeys !== "undefined" ? collapsedKeys : null, rootAsDoc: !!(typeof wf !== "undefined" && wf) });
   lastRanges = res.ranges;
   currentTitle = res.title || "（無題）";
   paper.innerHTML = res.html;
@@ -2043,7 +2043,7 @@ src.addEventListener("input", () => {
   clearTimeout(timer); timer = setTimeout(render, 120);
   if (!imkBusy) imkNoteEdit(src.value.slice(0, src.selectionStart).split("\n").length - 1);
 });
-$("hide-done").addEventListener("change", () => keepScroll(render));
+$("hide-done").addEventListener("change", () => { try { lpOv.render(); } catch (_) {} });
 $("show-tags").checked = store.get("thync.showtags") === "1";
 $("show-tags").addEventListener("change", () => { store.set("thync.showtags", $("show-tags").checked ? "1" : "0"); keepScroll(render); });
 $("btn-sample").addEventListener("click", () => { editors = []; src.value = SAMPLE; render(); });
@@ -2402,6 +2402,7 @@ function applyShortcutText(ta, before, after, sel) {
   insertText(ta, before + after, before.length);
 }
 // ショートカットの文の {lbl:xxx} は、押すたびにランダムの3字のラベルに置き換える（{lbl:…}・{lbl:⋯}・{lbl:...} も同じ扱い）
+function hideDoneOn() { const el = document.getElementById("hide-done"); return !!(el && el.checked); }
 function fillRandLbl(t) { return typeof t === "string" ? t.replace(/\{lbl:(?:xxx|…|⋯|\.\.\.)\}/g, () => `{lbl:${newExLabel(-1)}}`) : t; }
 /* ショートカット（仕様書11節）。▮ の位置にカーソルを置く */
 const SHORTCUTS = [
@@ -2965,8 +2966,11 @@ class OutlineView {
   isCollapsed(i) { return (this.hasKids(i) || (/^\{mirror:/.test(this.key(i)) && this.mirKids(i) > 0)) && collapsedKeys.has(this.key(i)); }
   visible() {
     const v = new Array(this.items.length).fill(true);
+    // 「完了ノードを隠す」：完了したbullet（と子）は箇条書きの欄で隠す（いま書いている行は隠さない）。表示・PDFには出る
+    const hd = hideDoneOn();
     for (let i = 0; i < this.items.length; i++) {
       if (!v[i]) continue;
+      if (hd && this.items[i].done && i !== this.active) { for (let k = i; k <= this.end(i); k++) v[k] = false; continue; }
       if (this.isCollapsed(i)) for (let k = i + 1; k <= this.end(i); k++) v[k] = false;
     }
     return v;
@@ -3270,6 +3274,19 @@ class OutlineView {
     });
     if (s === 0 && e === 0 && it.text) this.edit(i + 1, 0); else this.edit(this.newAt, 0);
   }
+  // ⇧Return：改段落込みの改行。カーソルの所で次のbulletを作り、その頭に「#p 」を置く（#p の前で段落が改まる）
+  splitPara(s, e) {
+    const i = this.active, it = this.items[i];
+    const before = it.text.slice(0, s).replace(/[ \t]+$/, ""), after = it.text.slice(e).replace(/^[ \t]+/, "");
+    this.structural(() => {
+      it.text = before;
+      const kids = this.hasKids(i), col = this.isCollapsed(i);
+      const lv = kids && !col && !after ? it.lv + 1 : it.lv, at = kids && !col && !after ? i + 1 : (col ? this.end(i) + 1 : i + 1);
+      this.items.splice(at, 0, { lv, text: "#p " + after, note: "", done: false });
+      this.newAt = at;
+    });
+    this.edit(this.newAt, 3);
+  }
   indent(i) {
     const lv = this.items[i].lv;
     let p = i - 1; while (p >= 0 && this.items[p].lv > lv) p--;
@@ -3436,11 +3453,16 @@ class OutlineView {
     if (k === "Tab" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && this.mirrorParentFor(i) >= 0) { e.preventDefault(); this.moveIntoMirror(i, this.mirrorParentFor(i)); return; }
     if (k === "Enter" && bare && !e.shiftKey && ta._mir) { e.preventDefault(); const at = this.end(i) + 1; this.structural(() => { this.items.splice(at, 0, { lv: it.lv, text: "", note: "", done: false }); }, { i: at, c: 0 }); return; }
     if (k === "Enter" && bare && !e.shiftKey) { e.preventDefault(); this.split(ta.selectionStart, ta.selectionEnd); return; }
-    if (k === "Enter" && bare && e.shiftKey) { e.preventDefault(); this.paraBreak(ta, "#p"); return; }
+    if (k === "Enter" && bare && e.shiftKey) { e.preventDefault(); this.splitPara(ta.selectionStart, ta.selectionEnd); return; }
     if (k === "Enter" && e.shiftKey && e.altKey && !e.metaKey && !e.ctrlKey) { e.preventDefault(); this.paraBreak(ta, "#br"); return; }
     if (k === "Enter" && cmd && !e.shiftKey && !e.altKey && this.opts.onCommit) { e.preventDefault(); this.opts.onCommit(); return; }
     if (k === "Enter" && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); return; }  // ノートは使わない
-    if (k === "Enter" && cmd && !e.shiftKey && !e.altKey) { e.preventDefault(); const c = ta.selectionStart; this.structural(() => { it.done = !it.done; }, { i, c }); return; }
+    if (k === "Enter" && cmd && !e.shiftKey && !e.altKey) {
+      e.preventDefault(); const c = ta.selectionStart; this.structural(() => { it.done = !it.done; }, { i, c });
+      // 完了を隠しているときは、完了にした行を隠して次（なければ前）の行へ移る
+      if (it.done && hideDoneOn()) { const a = this.active; this.active = -1; const n = this.nextVisible(this.end(a)) >= 0 ? this.nextVisible(this.end(a)) : this.prevVisible(a); this.render(); if (n >= 0) this.edit(n, 0); }
+      return;
+    }
     if (k === "Tab" && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.shiftKey ? this.outdent(i) : this.indent(i); return; }
     if (cmd && e.shiftKey && e.altKey && (k === "ArrowUp" || k === "ArrowDown")) { e.preventDefault(); this.histStep(k === "ArrowUp" ? -1 : 1); return; }
     if (cmd && e.shiftKey && !e.altKey && (k === "ArrowUp" || k === "ArrowDown")) { e.preventDefault(); this.move(i, k === "ArrowUp" ? -1 : 1); return; }
@@ -4778,7 +4800,7 @@ window.addEventListener("keydown", e => {
   if (CMD(e) && !e.altKey && !e.shiftKey && e.code === "KeyO") {
     e.preventDefault();
     $("hide-done").checked = !$("hide-done").checked;
-    keepScroll(render);
+    try { lpOv.render(); } catch (_) {}
     toast($("hide-done").checked ? "完了した項目を隠しました" : "完了した項目を表示しました");
     return;
   }
