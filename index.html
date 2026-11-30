@@ -498,6 +498,9 @@ textarea.ov-ta { display: block; width: 100%; min-height: 1.6em; border: none; b
 @media print {
   header.bar, .pane-in, .viewbar, .out-hint, .crumbs, .clip-dock, .toast, .back-btn, .drawer, .pop, .find-pop, .keys-pop, .dialog-back, #paper, .sel-edit, .mpick { display: none !important; }
   .row-bottom, .hsplit { display: none !important; }
+  /* 画面用の表示（ページ・字数の表示、番号の表示、最近の一覧、各種ポップアップなど）は印刷しない：PDFには文書だけ */
+  .pg-ind, .bn-ind, .rc-btn, .rc-side, .date-sug, .chars-pop, .mysc-pop, .hpop, .ctx-menu, .at-pop, .poof, .code-ghost, .code-drop, .vsplit { display: none !important; }
+  body.win-main::after { display: none !important; }
   .row-top { display: block !important; }
   html, body, .app, main { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; }
   .pane-out { padding: 0 !important; overflow: visible !important; }
@@ -679,7 +682,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v1.88</div>
+    <div class="ver">v1.89</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
