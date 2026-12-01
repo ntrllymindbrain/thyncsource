@@ -702,7 +702,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v1.96</div>
+    <div class="ver">v1.97</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -5065,26 +5065,43 @@ function matchItems(base, items) {
   return ids;
 }
 
-// いちばん上の行（ルート）のほかに、字下げのない行がどこにあるか（行番号の一覧）
+// いちばん上の行（ルート）のほかに、字下げのない行がどこにあるか（行番号の一覧）。
+// 保存のときと同じく、「- 」のない行（貼り付けた文など）も1行として数える
 function extraRootLines() {
-  const L = src.value.split("\n"), out = []; let seen = false;
-  L.forEach((l, i) => { if (!isBullet(l)) return; if (indentOf(l) === 0) { if (seen) out.push(i); seen = true; } });
+  const L = src.value.split("\n"), out = []; let seen = false, base = null;
+  L.forEach((l, i) => {
+    if (!l.trim()) return;
+    if (base === null) base = indentOf(l);
+    if (indentOf(l) <= base) { if (seen) out.push(i); seen = true; }
+  });
   return out;
 }
-// それらの行を（子も一緒に）1段下げて、ルートの子にする
+// 直す：いちばん上の行が字下げされていれば全体を左へ寄せる。ほかの字下げなしの行は子ごと1段下げる。
+// 「- 」のない字下げなしの行は、すぐ上のbulletの中（メモの行）へ入れる
 function fixExtraRoots() {
-  const L = src.value.split("\n"); let seen = false, inExtra = false;
+  let L = src.value.split("\n");
+  const first = L.find(l => l.trim());
+  const shift = first ? indentOf(first) : 0;
+  if (shift) L = L.map(l => l.trim() ? l.replace(new RegExp("^[ \\t]{0," + shift + "}"), "") : l);
+  let seen = false, inExtra = false, prevInd = 0;
   const out = L.map(l => {
-    if (isBullet(l) && indentOf(l) === 0) { inExtra = seen; seen = true; }
-    return inExtra && l.trim() ? "  " + l : l;
+    if (!l.trim()) return l;
+    const ind = indentOf(l);
+    if (ind === 0) {
+      if (!isBullet(l) && seen) { const r = " ".repeat(prevInd + 2) + l; return r; }
+      inExtra = seen; seen = true;
+    }
+    const r = inExtra ? "  " + l : l;
+    if (isBullet(r)) prevInd = indentOf(r);
+    return r;
   });
   src.value = out.join("\n"); src.dispatchEvent(new Event("input"));
   try { lpRefresh(); } catch (_) {}
 }
 function askFixRoots() {
   const xs = extraRootLines(), L = src.value.split("\n");
-  const root = (L.find(l => isBullet(l)) || "").replace(/^\s*[-•]\s?/, "");
-  const show = xs.slice(0, 5).map(i => `<li>${bnOf(i) || i + 1}：${esc(L[i].replace(/^\s*[-•]\s?/, "").slice(0, 40))}</li>`).join("") + (xs.length > 5 ? `<li>ほか ${xs.length - 5} 行</li>` : "");
+  const root = (L.find(l => l.trim()) || "").replace(/^\s*[-•]\s?/, "");
+  const show = xs.slice(0, 5).map(i => `<li>${bnOf(i) || i + 1}：${isBullet(L[i]) ? "" : "（「- 」のない行）"}${esc(L[i].replace(/^\s*[-•]\s?/, "").slice(0, 40)) || "（空のbullet）"}</li>`).join("") + (xs.length > 5 ? `<li>ほか ${xs.length - 5} 行</li>` : "");
   $("root-dlg-body").innerHTML = `Workflowyに保存するには、原稿のいちばん上の行（ルート：「${esc(root.slice(0, 30))}」）のほかに、字下げのない行があってはいけません。いま、次の ${xs.length} 行が字下げなしになっています（左の数字は編集欄の番号）。<ul>${show}</ul>「下げて直す」を押すと、これらの行を子ごと1段下げて、ルートの中に入れてから保存に進みます。`;
   $("root-dlg").hidden = false; $("root-dlg-fix").focus();
   try { revealInEditor(xs[0]); } catch (_) {}
