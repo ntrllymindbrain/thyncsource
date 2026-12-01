@@ -702,7 +702,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v1.94</div>
+    <div class="ver">v1.95</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -7278,6 +7278,10 @@ function revealInEditor(line) {
   if (lpMode === "outline") {
     if (line < lo || line > hi) { zoomTo(null); setTimeout(() => revealInEditor(line), 60); return; }
     const hit = lpOv.itemAtLine(line); if (!hit) return;
+    // 閉じている親（とその行自身）を開いて、その行が見えるようにする
+    let lv = lpOv.items[hit.i].lv, opened = collapsedKeys.delete(lpOv.key(hit.i));
+    for (let k = hit.i - 1; k >= 0 && lv > 0; k--) if (lpOv.items[k].lv < lv) { lv = lpOv.items[k].lv; if (collapsedKeys.delete(lpOv.key(k))) opened = true; }
+    if (opened) { saveCollapsed(); lpOv.render(); }
     const v = lpOv.visible();
     let k = hit.i; while (k > 0 && !v[k]) k--;
     const row = lpOv.rowEl(k); if (!row) return;
