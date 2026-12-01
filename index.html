@@ -702,7 +702,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v1.95</div>
+    <div class="ver">v1.96</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -790,6 +790,13 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
      <section class="side-pane" id="sv2" data-pane="s2"></section>
    </div>
   </main>
+  <div class="dialog-back" id="root-dlg" hidden>
+    <div class="dialog" role="dialog" aria-labelledby="root-dlg-title">
+      <h3 id="root-dlg-title">字下げのない行が、いちばん上の行のほかにもあります</h3>
+      <div class="hint" id="root-dlg-body"></div>
+      <div class="wf-acts end"><button type="button" id="root-dlg-cancel">自分で直す</button><button type="button" id="root-dlg-fix" class="primary">下げて直す</button></div>
+    </div>
+  </div>
   <div class="dialog-back" id="pub-dlg" hidden>
     <div class="dialog" role="dialog" aria-labelledby="pub-dlg-title">
       <h3 id="pub-dlg-title">いま保存したPDFを Dropbox に上げます</h3>
@@ -5058,6 +5065,31 @@ function matchItems(base, items) {
   return ids;
 }
 
+// いちばん上の行（ルート）のほかに、字下げのない行がどこにあるか（行番号の一覧）
+function extraRootLines() {
+  const L = src.value.split("\n"), out = []; let seen = false;
+  L.forEach((l, i) => { if (!isBullet(l)) return; if (indentOf(l) === 0) { if (seen) out.push(i); seen = true; } });
+  return out;
+}
+// それらの行を（子も一緒に）1段下げて、ルートの子にする
+function fixExtraRoots() {
+  const L = src.value.split("\n"); let seen = false, inExtra = false;
+  const out = L.map(l => {
+    if (isBullet(l) && indentOf(l) === 0) { inExtra = seen; seen = true; }
+    return inExtra && l.trim() ? "  " + l : l;
+  });
+  src.value = out.join("\n"); src.dispatchEvent(new Event("input"));
+  try { lpRefresh(); } catch (_) {}
+}
+function askFixRoots() {
+  const xs = extraRootLines(), L = src.value.split("\n");
+  const root = (L.find(l => isBullet(l)) || "").replace(/^\s*[-•]\s?/, "");
+  const show = xs.slice(0, 5).map(i => `<li>${bnOf(i) || i + 1}：${esc(L[i].replace(/^\s*[-•]\s?/, "").slice(0, 40))}</li>`).join("") + (xs.length > 5 ? `<li>ほか ${xs.length - 5} 行</li>` : "");
+  $("root-dlg-body").innerHTML = `Workflowyに保存するには、原稿のいちばん上の行（ルート：「${esc(root.slice(0, 30))}」）のほかに、字下げのない行があってはいけません。いま、次の ${xs.length} 行が字下げなしになっています（左の数字は編集欄の番号）。<ul>${show}</ul>「下げて直す」を押すと、これらの行を子ごと1段下げて、ルートの中に入れてから保存に進みます。`;
+  $("root-dlg").hidden = false; $("root-dlg-fix").focus();
+  try { revealInEditor(xs[0]); } catch (_) {}
+}
+
 function planSync() {
   const items = sourceToItems(src.value);
   if (!items.length) throw new Error("原稿が空です。");
@@ -5199,6 +5231,8 @@ async function syncToWorkflowy() {
   try { imkPlaceAll(); } catch (_) {}
   if (editors.length) { /* 編集欄の内容はすでに全体に反映済み */ }
   let plan;
+  // 字下げのない行（ルート）が2つ以上あるとき：どの行かを示し、ルートの下へ下げて直せるようにする
+  if (extraRootLines().length) { askFixRoots(); return; }
   try { plan = planSync(); } catch (e) { docStatus(e.message, "ng"); toast(e.message); return; }
   const desc = describePlan(plan);
   if (!desc) { docStatus("Workflowyと同じ内容です。保存するものはありません。", "ok"); updateWfChip(); return; }
@@ -7656,6 +7690,8 @@ async function pubUpload(file) {
   } catch (e) { st.textContent = "上げられませんでした：" + pubScopeHelp(e); }
   finally { $("pub-dlg-pick").disabled = false; }
 }
+$("root-dlg-cancel").addEventListener("click", () => { $("root-dlg").hidden = true; });
+$("root-dlg-fix").addEventListener("click", () => { $("root-dlg").hidden = true; fixExtraRoots(); toast("字下げのない行をルートの中へ下げました"); setTimeout(() => syncToWorkflowy(), 400); });
 $("pub-dlg-pick").addEventListener("click", () => $("pub-file").click());
 $("pub-file").addEventListener("change", () => { const f = $("pub-file").files[0]; $("pub-file").value = ""; if (f) pubUpload(f); });
 $("pub-dlg-cancel").addEventListener("click", () => { $("pub-dlg").hidden = true; pubPending = null; });
