@@ -702,7 +702,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v1.93</div>
+    <div class="ver">v1.94</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -6589,16 +6589,18 @@ function loadPaged() {
 function schedulePages(ms = 450) { clearTimeout(pagesTimer); pagesTimer = setTimeout(renderPages, ms); }
 // 割り付けは1つずつ順番に。内容と設定が前回と同じなら割り付け直さない
 let pagesBusy = Promise.resolve(), pagesKey = "";
-function renderPages(force) {
+function renderPages(force, only) {
   const token = ++pagesToken;
-  const run = pagesBusy.then(() => renderPagesNow(token, force));
+  const run = pagesBusy.then(() => renderPagesNow(token, force, only));
   pagesBusy = run.catch(() => {});
   return run;
 }
-async function renderPagesNow(token, force) {
+async function renderPagesNow(token, force, only) {
   if (viewMode !== "page" || token !== pagesToken) return;
   const host = $("pages");
-  const key = lastPaperHTML + "|" + pageCSS(effectivePage());
+  // only：一部だけ（#sec の［Publish］）を割り付けるときの HTML
+  const srcHTML = only || lastPaperHTML;
+  const key = srcHTML + "|" + pageCSS(effectivePage());
   if (!force && key === pagesKey && host.querySelector(".pagedjs_page")) { $("page-count").textContent = `全 ${host.querySelectorAll(".pagedjs_page").length} ページ`; return; }
   $("page-count").textContent = "ページに割り付けています…";
   try { await loadPaged(); }
@@ -6606,7 +6608,7 @@ async function renderPagesNow(token, force) {
   if (token !== pagesToken) return;
   const work = document.createElement("div");
   work.className = "paper paged";
-  work.innerHTML = lastPaperHTML;
+  work.innerHTML = srcHTML;
   await dbxHydrate(work);
   work.querySelectorAll(".inline-edit, .empty").forEach(x => x.remove());
   // 脚注は、そのページの下に置く（本文の参照位置に脚注の中身を入れ、割り付けで下へ送る）
@@ -7489,12 +7491,19 @@ $("wf-diag").addEventListener("click", () => {
    ・PDFはふだんどおり印刷の画面の「PDFとして保存」で作り、保存したファイルを選んで上げる */
 const PUB_DIR = "/Published PDF";
 function pubBarFor(text, line) {
-  if (line == null || line < 0 || !/(^|\s)#doc(?=\s|$)/i.test(text || "") || /(^|\s)#null(?=\s|$)/i.test(text || "")) return "";
-  return `<span class="pub-bar" contenteditable="false" data-docline="${line}"><button type="button" class="pub-btn" tabindex="-1" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる（共有リンクは変わらない）"></button><button type="button" class="pub-btn" tabindex="-1" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`;
+  if (line == null || line < 0 || /(^|\s)#null(?=\s|$)/i.test(text || "")) return "";
+  const isDoc = /(^|\s)#doc(?=\s|$)/i.test(text || ""), isSec = !isDoc && /(^|\s)#sec(?=\s|$)/i.test(text || "");
+  if (!isDoc && !isSec) return "";
+  return `<span class="pub-bar" contenteditable="false" ${isSec ? `data-secline="${line}"` : `data-docline="${line}"`}><button type="button" class="pub-btn" tabindex="-1" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる（共有リンクは変わらない）"></button><button type="button" class="pub-btn" tabindex="-1" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`;
 }
 // 表示の各文書の見出し（h1）に同じボタンを付ける
 function decoratePub(root) {
-  root.querySelectorAll("h1 > .pub-bar").forEach(x => x.remove());
+  root.querySelectorAll("h1 > .pub-bar, h2 > .pub-bar, h3 > .pub-bar, h4 > .pub-bar").forEach(x => x.remove());
+  root.querySelectorAll("h2, h3, h4").forEach(h => {
+    const r = h.dataset.b !== undefined ? lastRanges[+h.dataset.b] : null; if (!r || !(r.min >= 0)) return;
+    h.classList.add("has-pub");
+    h.insertAdjacentHTML("beforeend", `<span class="pub-bar" data-secline="${r.min}"><button type="button" class="pub-btn" data-pub="publish" data-label="Publish" aria-label="Publish" title="この節だけをPDFにして Dropbox の「Published PDF」に上げる"></button><button type="button" class="pub-btn" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="この節の最新のPDFの共有リンクをコピーする"></button></span>`);
+  });
   root.querySelectorAll("h1").forEach((h, k) => {
     const r = h.dataset.b !== undefined ? lastRanges[+h.dataset.b] : null;
     const line = r && r.min >= 0 ? r.min : -1;
@@ -7503,7 +7512,7 @@ function decoratePub(root) {
   });
 }
 // 文書の見出し（h1）から、その文書のタイトルとファイル名を決める
-function pubTitleOf(h) { const c = h.cloneNode(true); c.querySelectorAll(".pub-bar, sup").forEach(x => x.remove()); return c.textContent.replace(/\s+/g, " ").trim() || "document"; }
+function pubTitleOf(h) { const c = h.cloneNode(true); c.querySelectorAll(".pub-bar, sup").forEach(x => x.remove()); c.querySelectorAll(".secnum").forEach(x => { if (x.textContent.trim()) x.textContent = x.textContent.trim() + " "; }); return c.textContent.replace(/\s+/g, " ").trim() || "document"; }
 function pubSafeName(t) { return t.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/^\.+/, "").trim().slice(0, 120) || "document"; }
 // どの文書か：#doc のbulletの行で見分ける（行がないときは何番目の見出しか）
 function pubFindH1(root, line, idx) {
@@ -7516,10 +7525,33 @@ function pubScopeHelp(e) {
   if (/missing_scope|scope/i.test(e.message || "")) return "Dropbox の App Console → このアプリ → Permissions で「sharing.write」「sharing.read」「files.content.write」「files.metadata.read」にチェックを入れて Submit し、Workflowy接続の画面の「Dropboxにつなぐ」をやり直してください。";
   return e.message || String(e);
 }
+// 節の見出し（h2〜h4）と、それが入っている文書の見出し（h1）
+function pubFindSec(root, line) {
+  return [...root.querySelectorAll("h2, h3, h4")].find(h => { const r = h.dataset.b !== undefined ? lastRanges[+h.dataset.b] : null; return r && r.min === line; }) || null;
+}
+function pubSecName(h) {
+  let doc = null;
+  for (let el = h; el; el = el.previousElementSibling) { if (el.matches("h1")) { doc = el; break; } if (el.matches(".docsep")) break; }
+  const sec = pubTitleOf(h).replace(/\s+/g, " ");
+  return pubSafeName((doc ? pubTitleOf(doc) + "_" : "") + sec);
+}
+// 節だけの HTML：見出しから、同じか上の段の見出し（または次の文書）の手前まで。脚注の一覧は付けておく（割り付けで使う分だけ残る）
+function pubSecHTML(line) {
+  const w = document.createElement("div"); w.innerHTML = lastPaperHTML;
+  const h = pubFindSec(w, line); if (!h) return null;
+  const lv = +h.tagName[1], out = [h.outerHTML];
+  for (let el = h.nextElementSibling; el; el = el.nextElementSibling) {
+    if (el.matches(".docsep, h1") || (/^H[1-6]$/.test(el.tagName) && +el.tagName[1] <= lv)) break;
+    if (!el.matches(".fns")) out.push(el.outerHTML);
+  }
+  w.querySelectorAll(".fns").forEach(f => out.push(f.outerHTML));
+  return out.join("");
+}
 async function pubTitleFor(bar) {
+  if (bar.dataset.secline !== undefined) { const h = pubFindSec(paper, +bar.dataset.secline); return h ? { sec: true, name: pubSecName(h) } : null; }
   const line = +bar.dataset.docline, idx = bar.dataset.h1 !== undefined ? +bar.dataset.h1 : -1;
   const h = pubFindH1(paper, line, idx);
-  return h ? pubTitleOf(h) : null;
+  return h ? { name: pubSafeName(pubTitleOf(h)) } : null;
 }
 // 最新版の共有リンク（なければ作る）
 async function pubLinkFor(path, create) {
@@ -7530,8 +7562,8 @@ async function pubLinkFor(path, create) {
   catch (e) { if (e.status === 409) { const k = await dbxApi("https://api.dropboxapi.com/2/sharing/list_shared_links", { path, direct_only: true }); if (k.links && k.links.length) return k.links[0].url; } throw e; }
 }
 async function pubCopy(bar) {
-  const title = await pubTitleFor(bar); if (!title) { toast("この文書の見出しが表示に見つかりません"); return; }
-  const name = pubSafeName(title), path = `${PUB_DIR}/${name}.pdf`;
+  const t = await pubTitleFor(bar); if (!t) { toast("この文書（節）の見出しが表示に見つかりません"); return; }
+  const name = t.name, path = `${PUB_DIR}/${name}.pdf`;
   let url = pubLinks()[path];
   if (!url) {
     if (!dbxConnected()) { toast("Dropboxにつないでいません（Workflowy接続の画面から）"); return; }
@@ -7545,6 +7577,7 @@ async function pubCopy(bar) {
 let pubPending = null;
 async function pubStart(bar) {
   if (!dbxConnected()) { toast("Dropboxにつないでいません（Workflowy接続の画面から「Dropboxにつなぐ」）"); return; }
+  if (bar.dataset.secline !== undefined) return pubStartSec(+bar.dataset.secline);
   const line = +bar.dataset.docline, idx = bar.dataset.h1 !== undefined ? +bar.dataset.h1 : -1;
   if (viewMode !== "page") { viewMode = "page"; store.set("thync.view", viewMode); applyViewMode(); }
   clearTimeout(pagesTimer);
@@ -7563,6 +7596,26 @@ async function pubStart(bar) {
   try { window.print(); } catch (e) { toast("このページからは印刷できません"); }
   units.forEach(u => u.el.classList.remove("pdf-skip"));
   document.title = oldTitle;
+  pubAsk(name);
+}
+// #sec の［Publish］：その節だけを割り付け直して印刷し、終わったら全体に戻す
+async function pubStartSec(line) {
+  const h0 = pubFindSec(paper, line); if (!h0) { toast("この節の見出しが表示に見つかりません"); return; }
+  const name = pubSecName(h0), html = pubSecHTML(line); if (!html) { toast("この節を取り出せませんでした"); return; }
+  if (viewMode !== "page") { viewMode = "page"; store.set("thync.view", viewMode); applyViewMode(); }
+  clearTimeout(pagesTimer);
+  await renderPages(true, html);
+  const oldTitle = document.title;
+  document.title = name;
+  pubPending = { name, title: name };
+  toast(`節「${name}」を印刷の画面に出します。「PDFとして保存」で保存したら、そのファイルを選んでください`);
+  await new Promise(r => setTimeout(r, 300));
+  try { window.print(); } catch (e) { toast("このページからは印刷できません"); }
+  document.title = oldTitle;
+  renderPages(true);
+  pubAsk(name);
+}
+function pubAsk(name) {
   setTimeout(() => {
     $("pub-dlg-body").textContent = `「${name}.pdf」として保存したPDFを選ぶと、Dropbox の「Published PDF」フォルダの ${name}.pdf を新しい版に差し替えます（共有リンクは同じまま。前の版は ${name}=v日時.pdf として残します）。`;
     $("pub-dlg-status").textContent = "";
