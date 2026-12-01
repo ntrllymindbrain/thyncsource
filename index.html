@@ -15,10 +15,10 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* ギリシャ文字（α β …）は日本語の字体だと全角の幅で出るので、欧文の字体で半角の幅に出す */
-@font-face { font-family: "Thync Greek Serif"; src: local("Palatino-Roman"), local("Palatino Linotype"), local("Book Antiqua"), local("TimesNewRomanPSMT"), local("Times New Roman"), local("Georgia"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
-@font-face { font-family: "Thync Greek Serif"; font-style: italic; src: local("Palatino-Italic"), local("Palatino Linotype Italic"), local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic"), local("Georgia-Italic"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
-@font-face { font-family: "Thync Greek Serif"; font-weight: bold; src: local("Palatino-Bold"), local("Palatino Linotype Bold"), local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold"), local("Georgia-Bold"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
-@font-face { font-family: "Thync Greek Serif"; font-weight: bold; font-style: italic; src: local("Palatino-BoldItalic"), local("Palatino Linotype Bold Italic"), local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
+@font-face { font-family: "Thync Greek Serif"; src: local("Palatino-Roman"), local("Palatino"), local("Palatino Linotype"), local("Book Antiqua"), local("TimesNewRomanPSMT"), local("Times New Roman"), local("Georgia"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
+@font-face { font-family: "Thync Greek Serif"; font-style: italic; src: local("Palatino-Italic"), local("Palatino Italic"), local("Palatino Linotype Italic"), local("TimesNewRomanPS-ItalicMT"), local("Times New Roman Italic"), local("Georgia-Italic"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
+@font-face { font-family: "Thync Greek Serif"; font-weight: bold; src: local("Palatino-Bold"), local("Palatino Bold"), local("Palatino Linotype Bold"), local("TimesNewRomanPS-BoldMT"), local("Times New Roman Bold"), local("Georgia-Bold"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
+@font-face { font-family: "Thync Greek Serif"; font-weight: bold; font-style: italic; src: local("Palatino-BoldItalic"), local("Palatino Bold Italic"), local("Palatino Linotype Bold Italic"), local("TimesNewRomanPS-BoldItalicMT"), local("Times New Roman Bold Italic"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
 @font-face { font-family: "Thync Greek Sans"; src: local("HelveticaNeue"), local("Helvetica Neue"), local("Helvetica"), local("ArialMT"), local("Arial"), local("Segoe UI"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
 @font-face { font-family: "Thync Greek Sans"; font-weight: bold; src: local("HelveticaNeue-Bold"), local("Helvetica Neue Bold"), local("Helvetica-Bold"), local("Arial-BoldMT"), local("Arial Bold"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
 @font-face { font-family: "Thync Greek Mono"; src: local("Menlo-Regular"), local("Menlo"), local("SFMono-Regular"), local("Consolas"), local("CourierNewPSMT"), local("Courier New"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
@@ -39,7 +39,7 @@
   --font-ui: "Thync Greek Sans", "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic UI", sans-serif;
   --font-latin: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052;
   --font-ja: "Yu Gothic Medium", "Yu Gothic", YuGothic, "Hiragino Sans", "Hiragino Kaku Gothic ProN";
-  --font-paper: "Thync Greek Serif", var(--font-latin), var(--font-ja), serif;
+  --font-paper: "Thync Greek Serif", var(--font-latin), Palatino, "Palatino Linotype", "Times New Roman", var(--font-ja), serif;
   --paper-size: 16px;
   --font-mono: "Thync Greek Mono", "IBM Plex Mono", "IBM Plex Sans JP", ui-monospace, monospace;
   color-scheme: light;
@@ -702,7 +702,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v1.92</div>
+    <div class="ver">v1.93</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
