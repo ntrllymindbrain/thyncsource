@@ -702,7 +702,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v1.97</div>
+    <div class="ver">v1.98</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -4904,13 +4904,15 @@ const docStatus = (msg, kind) => { const s = $("wf-doc-status"); s.textContent =
 async function wfFetch(path, opts = {}) {
   const key = wfKey();
   if (!key) throw new Error("APIキーが入っていません。");
-  for (let attempt = 0; attempt < 4; attempt++) {
+  // 保存の最中は、混み合い（429）でも長めに待ってやり直す（途中で止まると、作ったbulletが二重になりやすい）
+  const tries = syncing ? 9 : 4;
+  for (let attempt = 0; attempt < tries; attempt++) {
     const r = await fetch(wfBase() + path, {
       method: opts.method || "GET",
       headers: { Authorization: "Bearer " + key, ...(opts.body ? { "Content-Type": "application/json" } : {}) },
       body: opts.body ? JSON.stringify(opts.body) : undefined
     });
-    if (r.status === 429 && !opts.noRetry) { await sleep(1500 * (attempt + 1)); continue; }
+    if (r.status === 429 && !opts.noRetry) { const ra = +r.headers.get("Retry-After"); await sleep(ra > 0 ? ra * 1000 + 300 : 1500 * (attempt + 1)); continue; }
     if (!r.ok) {
       let msg = ""; try { const j = await r.json(); msg = j.message || j.code || ""; } catch (e) {}
       const err = new Error(`Workflowyがエラーを返しました（${r.status}${msg ? "：" + msg : ""}）`); err.status = r.status; throw err;
@@ -5030,24 +5032,35 @@ function sourceToItems(text) {
 // 前回の並びと今の並びを対応付ける
 // 1) 順番を保ったまま同じ文のものを結ぶ　2) 場所が変わっても同じ文なら同じbullet（移動）
 // 3) 残りは、前後の結び目の間で順に「書き換え」とみなす
+// 突き合わせに使う文：@imakoko（自動で付け外しする印）と空白の違いは同じとみなす
+const matchKey = t => String(t || "").replace(/(^|\s)@imakoko(?![\p{L}\p{N}_-])/gu, " ").replace(/\s+/g, " ").trim();
 function matchItems(base, items) {
   const n = base.length, m = items.length;
+  const bk = base.map(b => matchKey(b.text)), ik = items.map(it => matchKey(it.text));
   const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
-    dp[i][j] = base[i].text === items[j].text ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    dp[i][j] = bk[i] === ik[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
   const ids = new Array(m).fill(null), usedB = new Array(n).fill(false), anchorOfNew = new Array(m).fill(-1);
   let i = 0, j = 0;
   while (i < n && j < m) {
-    if (base[i].text === items[j].text) { ids[j] = base[i].id; usedB[i] = true; anchorOfNew[j] = i; i++; j++; }
+    if (bk[i] === ik[j]) { ids[j] = base[i].id; usedB[i] = true; anchorOfNew[j] = i; i++; j++; }
     else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
     else j++;
   }
   const byText = new Map();
-  base.forEach((b, k) => { if (!usedB[k]) { if (!byText.has(b.text)) byText.set(b.text, []); byText.get(b.text).push(k); } });
+  base.forEach((b, k) => { if (!usedB[k]) { if (!byText.has(bk[k])) byText.set(bk[k], []); byText.get(bk[k]).push(k); } });
   items.forEach((it, k) => {
     if (ids[k]) return;
-    const q = byText.get(it.text);
+    const q = byText.get(ik[k]);
     if (q && q.length) { const bi = q.shift(); ids[k] = base[bi].id; usedB[bi] = true; }
+  });
+  // 文が書き換わっていても、同じ {lbl:…} を持つbullet同士は同じbulletとみなす（例文・節を直しても作り直さない）
+  const lblOf = t => { const m = String(t || "").match(/\{lbl:([^}\s]+)\}/); return m ? m[1] : null; };
+  const byLbl = new Map();
+  base.forEach((b, k) => { if (usedB[k]) return; const l = lblOf(b.text); if (l) { if (!byLbl.has(l)) byLbl.set(l, []); byLbl.get(l).push(k); } });
+  items.forEach((it, k) => {
+    if (ids[k]) return; const l = lblOf(it.text); if (!l) return;
+    const q = byLbl.get(l); if (q && q.length) { const bi = q.shift(); ids[k] = base[bi].id; usedB[bi] = true; }
   });
   let lastB = -1, gapNew = [];
   const flush = nextB => {
@@ -5198,8 +5211,15 @@ async function runSync(plan) {
       const pid = ids[parent[k]];
       const r = await wfFetch("/nodes", { method: "POST", body: { parent_id: pid, name: "…", position: "bottom" } });
       ids[k] = r.item_id;
+      // 作った分はすぐ「前回の状態」に入れておく：途中で止まってやり直しても、同じbulletをもう一度作らない
+      // Workflowyでは親の子の末尾にできるので、「前回の状態」でも親の下のいちばん後ろに置く（並べ替えはあとで行う）
+      { const pa = wf.base.findIndex(b => b.id === pid);
+        let at = wf.base.length;
+        if (pa >= 0) { at = pa + 1; while (at < wf.base.length && wf.base[at].ind > wf.base[pa].ind) at++; }
+        wf.base.splice(at, 0, { id: ids[k], ind: pa >= 0 ? wf.base[pa].ind + 2 : items[k].ind, text: "…", note: "", done: false, lm: "" }); saveWf(); }
       await wfFetch("/nodes/" + ids[k], { method: "POST", body: { name: nodeName(items[k], null), ...layoutBody(items[k], null) } });
-      if (items[k].done) await wfFetch("/nodes/" + ids[k] + "/complete", { method: "POST" });
+      { const b = wf.base.find(b => b.id === ids[k]); if (b) { b.text = items[k].text; saveWf(); } }
+      if (items[k].done) { await wfFetch("/nodes/" + ids[k] + "/complete", { method: "POST" }); const b = wf.base.find(b => b.id === ids[k]); if (b) { b.done = true; saveWf(); } }
       tick();
     }
     // 2. 書き換え
@@ -5207,8 +5227,8 @@ async function runSync(plan) {
       const id = ids[k], old = wf.base.find(b => b.id === id), it = items[k];
       const body = {};
       if (old.text !== it.text) { body.name = nodeName(it, old); Object.assign(body, layoutBody(it, old)); }
-      if (Object.keys(body).length) await wfFetch("/nodes/" + id, { method: "POST", body });
-      if (old.done !== it.done) await wfFetch("/nodes/" + id + (it.done ? "/complete" : "/uncomplete"), { method: "POST" });
+      if (Object.keys(body).length) { await wfFetch("/nodes/" + id, { method: "POST", body }); old.text = it.text; saveWf(); }
+      if (old.done !== it.done) { await wfFetch("/nodes/" + id + (it.done ? "/complete" : "/uncomplete"), { method: "POST" }); old.done = it.done; saveWf(); }
       tick();
     }
     // 3. 場所の移動
@@ -5216,7 +5236,13 @@ async function runSync(plan) {
     // 4. 削除はゴミ箱へ移動
     if (ops.trash.length) {
       const trash = await ensureTrash();
-      for (const id of ops.trash) { await wfFetch("/nodes/" + id + "/move", { method: "POST", body: { parent_id: trash, position: "top" } }); tick(); }
+      for (const id of ops.trash) {
+        await wfFetch("/nodes/" + id + "/move", { method: "POST", body: { parent_id: trash, position: "top" } });
+        // ゴミ箱へ送った分（子も一緒に動く）は「前回の状態」から外す
+        const a = wf.base.findIndex(b => b.id === id);
+        if (a >= 0) { let z = a + 1; while (z < wf.base.length && wf.base[z].ind > wf.base[a].ind) z++; wf.base.splice(a, z - a); saveWf(); }
+        tick();
+      }
     }
     // 5. 並べ替え：その親の子を、望む順に1つずつ末尾へ送る
     for (const p of ops.reorder) {
@@ -5236,8 +5262,14 @@ async function runSync(plan) {
     if (pulled) docStatus(`保存しました。Workflowy側での変更も取り込みました（${stamp(wf.savedAt)}）`, "ok");
     return true;
   } catch (e) {
-    docStatus(`途中で止まりました：${e.message}　いったん「読み込む」でWorkflowyの今の状態を読み直してから、もう一度直してください。`, "ng");
-    toast("Workflowyへの保存が途中で止まりました");
+    docStatus(`途中で止まりました（${doneN}/${total}）：${e.message}`, "ng");
+    // どこまで済んだかは覚えてあるので、もう一度保存すれば続きから進む（同じbulletを二重に作らない）
+    $("sync-dlg-title").textContent = "Workflowyへの保存が途中で止まりました";
+    $("sync-dlg-body").innerHTML = `<p>${esc(e.message)}</p><p>${doneN} / ${total} 件まで済んでいます。済んだ分は覚えてあるので、少し待ってから「もう一度保存」を押せば、残りの分だけ進みます。</p>`;
+    $("sync-dlg-ok").textContent = "もう一度保存";
+    $("sync-dlg").hidden = false;
+    $("sync-dlg-ok").onclick = () => { $("sync-dlg").hidden = true; $("sync-dlg-ok").onclick = $("sync-dlg-cancel").onclick = null; $("sync-dlg-title").textContent = "Workflowyへ保存します"; $("sync-dlg-ok").textContent = "保存する"; setTimeout(() => syncToWorkflowy(), 50); };
+    $("sync-dlg-cancel").onclick = () => { $("sync-dlg").hidden = true; $("sync-dlg-ok").onclick = $("sync-dlg-cancel").onclick = null; $("sync-dlg-title").textContent = "Workflowyへ保存します"; $("sync-dlg-ok").textContent = "保存する"; };
     return false;
   } finally { syncing = false; }
 }
@@ -5253,8 +5285,15 @@ async function syncToWorkflowy() {
   try { plan = planSync(); } catch (e) { docStatus(e.message, "ng"); toast(e.message); return; }
   const desc = describePlan(plan);
   if (!desc) { docStatus("Workflowyと同じ内容です。保存するものはありません。", "ok"); updateWfChip(); return; }
-  if (store.get("thync.wfnoconfirm") === "1") { await runSync(plan); return; }
-  $("sync-dlg-body").innerHTML = `<ul>${desc}</ul>` + (plan.ops.trash.length ? `<p class="warnline">消した行は、Workflowyでは「thyncSource 削除済み」の下に移ります。</p>` : "");
+  // 大きな変更（削除がある・新しいbulletが多い）は、「確認しない」にしていても中身を見せる
+  const big = plan.ops.trash.length > 0 || plan.ops.create.length >= 10;
+  if (store.get("thync.wfnoconfirm") === "1" && !big) { await runSync(plan); return; }
+  const cut = t => esc(String(t).replace(/\s+/g, " ").slice(0, 50));
+  const cset = new Set(plan.ops.create), croots = plan.ops.create.filter(k => !cset.has(plan.parent[k]));
+  const tnames = plan.ops.trash.map(id => (wf.base.find(b => b.id === id) || {}).text || "");
+  const detail = (croots.length ? `<p>新しく作るbullet（下の行も含めて ${plan.ops.create.length} 件）：</p><ul>${croots.slice(0, 8).map(k => `<li>${cut(plan.items[k].text) || "（空）"}</li>`).join("")}${croots.length > 8 ? `<li>ほか ${croots.length - 8} か所</li>` : ""}</ul>` : "")
+    + (tnames.length ? `<p>消すbullet（${tnames.length} 件）：</p><ul>${tnames.slice(0, 8).map(t => `<li>${cut(t) || "（空）"}</li>`).join("")}${tnames.length > 8 ? `<li>ほか ${tnames.length - 8} 件</li>` : ""}</ul>` : "");
+  $("sync-dlg-body").innerHTML = `<ul>${desc}</ul>` + detail + (plan.ops.trash.length ? `<p class="warnline">消した行は、Workflowyでは「thyncSource 削除済み」の下に移ります。</p>` : "");
   $("sync-dlg-skip").checked = false;
   $("sync-dlg").hidden = false;
   $("sync-dlg-ok").focus();
