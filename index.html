@@ -705,7 +705,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v1.99</div>
+    <div class="ver">v2.00</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -5277,6 +5277,21 @@ async function runSync(plan) {
   } finally { syncing = false; }
 }
 
+async function wfPruneBase() {
+  if (!wf || !wf.base.length) return 0;
+  const rootId = wf.base[0].id;
+  // 全体の書き出しを1回だけ使う（1分に1回までなので、だめなときは確かめずに進む）
+  const all = await wfFetch("/nodes-export", { noRetry: true });
+  const byParent = new Map();
+  for (const n of all.nodes || []) { const k = n.parent_id || "None"; if (!byParent.has(k)) byParent.set(k, []); byParent.get(k).push(n); }
+  const alive = new Set([rootId]);
+  (function walk(id) { for (const k of byParent.get(id) || []) { if (k.id && !alive.has(k.id)) { alive.add(k.id); walk(k.id); } } })(rootId);
+  if (alive.size <= 1 && wf.base.length > 1) return 0; // 読めなかったときは何もしない
+  const before = wf.base.length;
+  wf.base = wf.base.filter((b, i) => i === 0 || alive.has(b.id));
+  if (wf.base.length !== before) saveWf();
+  return before - wf.base.length;
+}
 async function syncToWorkflowy() {
   if (!wf) { toast("まだWorkflowyの原稿を読み込んでいません"); return; }
   if (syncing) return;
@@ -5285,7 +5300,16 @@ async function syncToWorkflowy() {
   let plan;
   // 字下げのない行（ルート）が2つ以上あるとき：どの行かを示し、ルートの下へ下げて直せるようにする
   if (extraRootLines().length) { askFixRoots(); return; }
+  // Workflowy側で消された（ゴミ箱やほかの場所へ移った）bulletを「前回の状態」から外す。
+  // 外さないと、もうないbulletの下に作ろうとして毎回はじめで止まる
   try { plan = planSync(); } catch (e) { docStatus(e.message, "ng"); toast(e.message); return; }
+  if (describePlan(plan)) {
+    try {
+      docStatus("Workflowyの今の状態を確かめています…");
+      const n = await wfPruneBase();
+      if (n) { toast(`Workflowyでもう見当たらない ${n} 件を、作り直す側に回しました`); plan = planSync(); }
+    } catch (e) { /* 確かめられなくても保存は試す */ }
+  }
   const desc = describePlan(plan);
   if (!desc) { docStatus("Workflowyと同じ内容です。保存するものはありません。", "ok"); updateWfChip(); return; }
   // 大きな変更（削除がある・新しいbulletが多い）は、「確認しない」にしていても中身を見せる
