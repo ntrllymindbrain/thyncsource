@@ -714,7 +714,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.04</div>
+    <div class="ver">v2.05</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -860,6 +860,8 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
     <div class="pg-margins"><label>上<input type="number" id="pg-mt" min="0" max="80" step="0.5"></label><label>下<input type="number" id="pg-mb" min="0" max="80" step="0.5"></label><label>左<input type="number" id="pg-ml" min="0" max="80" step="0.5"></label><label>右<input type="number" id="pg-mr" min="0" max="80" step="0.5"></label></div>
     <label for="pg-fs">文字（pt）</label><input type="number" id="pg-fs" min="6" max="20" step="0.5">
     <label for="pg-lh">行間</label><input type="number" id="pg-lh" min="1" max="3" step="0.05">
+    <label for="pg-exscope">例文番号</label>
+    <select id="pg-exscope" title="この文書の #settings の ex-scope に書き込みます"><option value="document">通し番号 (1)(2)(3)…</option><option value="section">節ごと・番号付き (2.1)(2.2)…</option><option value="section-plain">節ごと・番号なし (1)(2)…</option><option value="subsection">小節ごと・番号付き (2.1.1)…</option><option value="subsection-plain">小節ごと・番号なし (1)(2)…</option></select>
     <span class="pg-lab">その他</span>
     <div class="pg-checks"><label><input type="checkbox" id="pg-indent"> 段落の頭を1字下げる</label><label><input type="checkbox" id="pg-num"> ページ番号を付ける</label></div>
     <p class="hint" id="pg-note">文書の #settings に page-size（A4 など）・margin（例：20 25）・font-size（pt）・line-height を書くと、その文書ではそちらが優先されます。PDFは「PDFに書き出す」→ 印刷画面の「PDFとして保存」で作れます（claude.ai上の試作では印刷できません）。</p>
@@ -7032,9 +7034,58 @@ function fillPagePop() {
   $("pg-preset").innerHTML = `<option value="">（型を選ぶ）</option>` + presetList().map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join("");
   $("pg-size").value = c.size; $("pg-mt").value = c.mt; $("pg-mb").value = c.mb; $("pg-ml").value = c.ml; $("pg-mr").value = c.mr;
   $("pg-fs").value = c.fs; $("pg-lh").value = c.lh; $("pg-indent").checked = !!c.indent; $("pg-num").checked = !!c.num;
+  try { $("pg-exscope").value = (docSettingGet(currentDocLine(), "ex-scope") || "document").toLowerCase(); if (!$("pg-exscope").value) $("pg-exscope").value = "document"; } catch (_) {}
   const ov = Object.keys(o);
   for (const [k, id] of [["size", "pg-size"], ["mt", "pg-mt"], ["mb", "pg-mb"], ["ml", "pg-ml"], ["mr", "pg-mr"], ["fs", "pg-fs"], ["lh", "pg-lh"]]) { $(id).disabled = ov.includes(k); $(id).title = ov.includes(k) ? "この文書の #settings で決まっています" : ""; }
 }
+// 「例文番号」：いま書いている文書（カーソルのある所・ズームしている所・なければ最初の文書）の #settings の ex-scope
+// 最後に触った編集欄の行（ボタンを押すと編集欄のカーソルは外れるので、覚えておく）
+let lastTouchedLine = null;
+document.addEventListener("focusin", e => { const r = e.target.closest && e.target.closest(".ov-row[data-line]"); if (r) lastTouchedLine = +r.dataset.line; }, true);
+document.addEventListener("mousedown", e => { const r = e.target.closest && e.target.closest(".ov-row[data-line]"); if (r) lastTouchedLine = +r.dataset.line; }, true);
+function currentDocLine() {
+  let line = null;
+  try { if (typeof lpOv !== "undefined" && lpOv.active >= 0) line = lpOv.lineOf(lpOv.active); } catch (_) {}
+  if (line == null && lastTouchedLine != null && lastTouchedLine >= 0) line = lastTouchedLine;
+  if (line == null && typeof zoom !== "undefined" && zoom) line = zoom.line;
+  if (docLineRanges.length) { const r = line != null ? docLineRanges.find(([a, z]) => a <= line && line <= z) : null; return (r || docLineRanges[0])[0]; }
+  const L = src.value.split("\n"); const k = L.findIndex(l => isBullet(l)); return k < 0 ? 0 : k;
+}
+// 文書の行 d の直下の #settings の中で、key: の行を探す（なければ作る）
+function docSettingGet(d, key) {
+  const L = src.value.split("\n"), di = indentOf(L[d] || "");
+  for (let i = d + 1; i < L.length; i++) {
+    if (!L[i].trim()) continue; const ind = indentOf(L[i]); if (ind <= di) break;
+    if (ind === di + 2 && /^\s*[-•]\s+#settings\s*$/.test(L[i])) {
+      for (let k = i + 1; k < L.length; k++) { if (!L[k].trim()) continue; if (indentOf(L[k]) <= ind) break;
+        const m = L[k].match(new RegExp("^\\s*[-•]\\s+" + key + "\\s*[:：]\\s*(.*)$")); if (m) return m[1].trim(); }
+    }
+  }
+  return null;
+}
+function docSettingSet(d, key, value) {
+  const L = src.value.split("\n"), di = indentOf(L[d] || ""), pad = n => " ".repeat(n);
+  let setAt = -1;
+  for (let i = d + 1; i < L.length; i++) {
+    if (!L[i].trim()) continue; const ind = indentOf(L[i]); if (ind <= di) break;
+    if (ind === di + 2 && /^\s*[-•]\s+#settings\s*$/.test(L[i])) { setAt = i; break; }
+  }
+  if (setAt < 0) { L.splice(d + 1, 0, pad(di + 2) + "- #settings", pad(di + 4) + `- ${key}: ${value}`); }
+  else {
+    let last = setAt, hit = -1;
+    for (let k = setAt + 1; k < L.length; k++) { if (!L[k].trim()) continue; if (indentOf(L[k]) <= di + 2) break; last = k;
+      if (indentOf(L[k]) === di + 4 && new RegExp("^\\s*[-•]\\s+" + key + "\\s*[:：]").test(L[k])) hit = k; }
+    if (hit >= 0) L[hit] = pad(di + 4) + `- ${key}: ${value}`; else L.splice(last + 1, 0, pad(di + 4) + `- ${key}: ${value}`);
+  }
+  src.value = L.join("\n"); src.dispatchEvent(new Event("input"));
+  try { lpRefresh(); } catch (_) {}
+}
+$("pg-exscope").addEventListener("change", () => {
+  const d = currentDocLine(), v = $("pg-exscope").value;
+  docSettingSet(d, "ex-scope", v);
+  const t = (src.value.split("\n")[d] || "").replace(/^\s*[-•]\s*/, "").replace(/(^|\s)#\S+/g, "").trim().slice(0, 24);
+  toast(`文書「${t}」の #settings に「ex-scope: ${v}」を書きました`);
+});
 function readPagePop() {
   pageCfg = { size: $("pg-size").value, mt: +$("pg-mt").value || 0, mb: +$("pg-mb").value || 0, ml: +$("pg-ml").value || 0, mr: +$("pg-mr").value || 0,
     fs: +$("pg-fs").value || 10.5, lh: +$("pg-lh").value || 1.7, indent: $("pg-indent").checked, num: $("pg-num").checked };
