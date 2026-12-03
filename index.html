@@ -714,7 +714,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.03</div>
+    <div class="ver">v2.04</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1266,7 +1266,12 @@ function compileOne(tree, opts) {
   let para = null;
   const secCounters = [];
   const secStack = []; // 今いる節：{ level, from, to }
-  let exCount = 0, chapter = 0, exTotal = 0;
+  let exCount = 0, chapter = 0, exTotal = 0, exPrefix = "";
+  // 例文番号の数え直し（#settings の ex-scope）
+  //   document：通し番号　section：いちばん上の #sec ごと (2.3)　section-plain：同じく数え直すが節番号は付けない (3)
+  //   subsection：2段目の #sec でも数え直す (2.1.3)　subsection-plain：同じく節番号なし
+  //   節ごとの例外：#sec に #exreset（ここで1に戻す）・#excont（ここでは数え直さない）
+  const exNumStr = n => exPrefix ? `${exPrefix}.${n}` : String(n);
 
   // 各ブロックが入力のどの行から来たか（ダブルクリック編集で使う）
   const subEnd = n => n.children.reduce((m, k) => Math.max(m, subEnd(k)), n.lastLine ?? -1);
@@ -1396,7 +1401,7 @@ function compileOne(tree, opts) {
 
   function buildEx(c, inf, numOverride) {
     if (!numOverride) { exCount++; exTotal++; }
-    const num = numOverride || (settings["ex-scope"] === "section" && chapter ? `${chapter}.${exCount}` : String(exCount));
+    const num = numOverride || exNumStr(exCount);
     const id = uid();
     exPaths.set(id, new Set());
     if (!inf.hyp) inf.labels.forEach(l => defLabel(l, { kind: "ex", num, sub: [], id }, inf.line));
@@ -1492,7 +1497,15 @@ function compileOne(tree, opts) {
         flush();
         secCounters.length = depth + 1;
         secCounters[depth] = (secCounters[depth] || 0) + 1;
-        if (depth === 0) { chapter = secCounters[0]; if (settings["ex-scope"] === "section") exCount = 0; }
+        if (depth === 0) chapter = secCounters[0];
+        {
+          const sc = String(settings["ex-scope"] || "document").trim().toLowerCase();
+          const sub = /^subsection/.test(sc), plain = /-plain$/.test(sc), bySec = /^(sub)?section/.test(sc);
+          let reset = bySec && depth <= (sub ? 1 : 0);
+          if (inf.tags.has("excont")) reset = false;
+          if (inf.tags.has("exreset")) reset = true;
+          if (reset) { exCount = 0; exPrefix = plain || !bySec ? "" : secCounters.slice(0, Math.min(depth, sub ? 1 : 0) + 1).join("."); }
+        }
         const num = secCounters.slice(0, depth + 1).join(".");
         const b = { type: "h", level: depth + 1, num, text: inf.text, id: uid(), min: c.line, max: c.lastLine, end: subEnd(c) };
         inf.labels.forEach(l => defLabel(l, { kind: "sec", display: num, id: b.id }, inf.line));
@@ -1538,7 +1551,7 @@ function compileOne(tree, opts) {
       if (rnm) {
         flush();
         exCount++; exTotal++;
-        const num = settings["ex-scope"] === "section" && chapter ? `${chapter}.${exCount}` : String(exCount);
+        const num = exNumStr(exCount);
         const id = uid();
         exPaths.set(id, new Set());
         inf.labels.forEach(l => defLabel(l, { kind: "ex", num, sub: [], id }, inf.line));
