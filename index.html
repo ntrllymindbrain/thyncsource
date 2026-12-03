@@ -714,7 +714,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.02</div>
+    <div class="ver">v2.03</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -2993,7 +2993,7 @@ class OutlineView {
     host.addEventListener("dragover", e => own(e) && this.onDragOver(e));
     host.addEventListener("dragleave", e => { if (!host.contains(e.relatedTarget)) this.clearDrop(); });
     host.addEventListener("drop", e => own(e) && this.onDrop(e));
-    host.addEventListener("dragend", () => { this.drag = null; this.clearDrop(); });
+    host.addEventListener("dragend", () => { this.drag = null; this.dragAt = Date.now(); this.clearDrop(); });
     host.addEventListener("keydown", e => own(e) && this.onHostKey(e));
   }
   baseLine() { return this.opts.baseLine ? this.opts.baseLine() : 0; }
@@ -3766,6 +3766,7 @@ class OutlineView {
   // ---- マウス：黒丸のクリックでズーム、トグルで開閉、Shift+クリックで範囲選択 ----
   onMouseDown(e) {
     this.exploded = false;
+    if (e.target.closest(".ov-bul")) this.bulDown = { x: e.clientX, y: e.clientY };
     if (e.target.closest(".ov-tog,.ov-bul")) { if (e.shiftKey) e.preventDefault(); return; }
     // ⌘+クリックでタグを消す（Workflowyの「explode」）
     const tg = CMD(e) && !e.shiftKey && !e.altKey && e.target.closest(".hl-tag,.hl-tag2,.hl-lbl,.hl-ref,.hl-cmd");
@@ -3936,6 +3937,10 @@ class OutlineView {
         this.deactivate(); this.render(); this.host.focus({ preventScroll: true });
         return;
       }
+      // 動かした（ドラッグした・押したまま少しでも動いた）あとのクリックではズームしない
+      const d = this.bulDown; this.bulDown = null;
+      const moved = d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4;
+      if (moved || Date.now() - (this.dragAt || 0) < 1200) return;
       if (this.opts.onZoom) this.opts.onZoom(this.lineOf(i));
       return;
     }
@@ -4066,6 +4071,7 @@ class OutlineView {
     const bul = e.target.closest(".ov-bul"); if (!bul) return;
     const i = +bul.closest(".ov-row").dataset.i;
     this.deactivate();
+    this.dragAt = Date.now();
     this.drag = { i, j: this.end(i) };
     e.dataTransfer.effectAllowed = "move";
     try { e.dataTransfer.setData("text/plain", this.blockSource(i, this.drag.j)); } catch (_) {}
@@ -4095,6 +4101,7 @@ class OutlineView {
   onDrop(e) {
     if (!this.drag || !this.dropT) return;
     e.preventDefault();
+    this.dragAt = Date.now();
     const { i, j } = this.drag, t = this.dropT;
     this.drag = null; this.clearDrop();
     if (t.at > i && t.at <= j) return;
