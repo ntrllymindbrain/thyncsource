@@ -721,7 +721,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.06</div>
+    <div class="ver">v2.07</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -911,7 +911,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <p style="font-size:12px;color:var(--muted)">自分用のショートカット（このブラウザだけに保存）は、右端のショートカットのアイコン →「＋ 自分用を追加」で登録できます。</p>
       <h4>覚え書き：ふりがな</h4><table><tr><td><kbd>{rubi:漢字}{かんじ}</kbd></td><td>漢字の上に「かんじ」（まとめて振る）。{rubi:漢字|かんじ} とも書ける</td></tr><tr><td><kbd>{rubi:東京|とう きょう}</kbd></td><td>読みを空白か「・」で字の数だけ区切ると、1字ずつ振る（行の折り返しでも字と読みが離れない）。1字に3字以上の読みがあるときは、字の間が空かないよう熟語としてまとめて振る</td></tr><tr><td><kbd>⌘+⌥+Shift+Y</kbd></td><td>選んだ文字を {rubi:…}{} で囲み、読みの所にカーソル（何も選んでいなければ漢字の所に）</td></tr></table>
       <h4>覚え書き：文書をそこで終える・外す</h4><table><tr><td><kbd>#doc #null</kbd></td><td>その文書を丸ごと表示・PDFから外す（ほかの文書に集中したいとき）。完了にするか #null を消すと戻る</td></tr><tr><td><kbd>#terminate</kbd></td><td>このbulletから下（文書の後ろ全部）を表示・PDFに出さない。そのbulletを完了（⌘Return）にすると効かなくなる</td></tr></table>
-      <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む／列をそろえて並べる／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
+      <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
       <h4>覚え書き：日付（Workflowyの日付タグ）</h4><table><tr><td><kbd>12/26 ・ 2026-12-26 ・ 12月26日</kbd></td><td>打つとすぐ下に候補が出る。Tab（か候補を押す）でWorkflowyと同じ日付タグに（Workflowyで開くと日付として働く）。Esc でそのまま</td></tr><tr><td><kbd>today ・ tomorrow ・ fri ・ this fri ・ next tue ・ last mon</kbd></td><td>曜日だけならこれから来るその曜日、this は今週、next は来週、last は先週（週は月曜から）</td></tr><tr><td><kbd>今日 ・ 明日 ・ 昨日 ・ 来週火曜 ・ 今週の金曜日</kbd></td><td>日本語でも同じ</td></tr></table>
       <h4>覚え書き：脚注</h4><table><tr><td><kbd>- 本文の文。<br>&nbsp;&nbsp;- 脚注の中身 #fn</kbd></td><td>子のbulletに #fn を付けると脚注になり、親の文の末尾に番号が付く（例文の行の子でも同じ）</td></tr><tr><td><kbd>#fnmark（#footnotemark）</kbd></td><td>文の好きな位置に番号だけを置く（例文の中でも）。中身は書かない</td></tr><tr><td><kbd>#fntext（#footnotetext）</kbd></td><td>そのbulletの中身が、まだ中身のない #fnmark の脚注になる（前から順に1つずつ対応。本文には出ない）。置き場所はどこでもよい</td></tr><tr><td><kbd>#acknowledgmentsfn</kbd></td><td>謝辞を「*」の脚注にする（タイトルに付く）</td></tr></table>
       <h4>覚え書き：[J-1] のような通し番号（仮説・一般化など）</h4><table><tr><td><kbd>#HBJ-</kbd></td><td>[J-1]、[J-2]… と角かっこで通し番号（B = bracket）</td></tr><tr><td><kbd>#HPJ-</kbd></td><td>(J-1)、(J-2)… と丸かっこで（P = parenthesis）</td></tr><tr><td><kbd>#HJ-</kbd></td><td>J-1、J-2… とかっこなしで</td></tr><tr><td><kbd>#HB</kbd></td><td>接頭辞なし：[1]、[2]…</td></tr><tr><td><kbd>#HBBJ- ／ #HPBJ-</kbd></td><td>かっこの印の後ろにもう1つ B を足すと、番号を太字で：<b>[J-1]</b>、<b>(J-1)</b>（数は #HBJ- と通しで数える）</td></tr><tr><td><kbd>#HBG- {lbl:x}</kbd></td><td>「J-」の部分は英数字＋「-」なら何でもよく、接頭辞ごとに別々に 1, 2, 3… と数える。{lbl:x} を付ければ {ref:x} で [G-1]、{refn:x} で G-1 と参照できる</td></tr></table>
@@ -1455,8 +1455,8 @@ function compileOne(tree, opts) {
     if (ex.items.length) {
       const colsTag = [...inf.tags].map(t => t.match(/^cols(\d)$/)).find(Boolean);
       const dflt = String(settings["ex-items"] || "").trim().toLowerCase();
-      const pick = v => v === "flow" ? { kind: "flow" } : (v.match(/^cols(\d)$/) ? { kind: "cols", n: +v.match(/^cols(\d)$/)[1] } : null);
-      ex.layout = inf.tags.has("stack") ? null : inf.tags.has("flow") ? { kind: "flow" } : colsTag ? { kind: "cols", n: +colsTag[1] } : pick(dflt);
+      const pick = v => v === "flow" ? { kind: "flow" } : v === "auto" ? { kind: "auto" } : (v.match(/^cols(\d)$/) ? { kind: "cols", n: +v.match(/^cols(\d)$/)[1] } : null);
+      ex.layout = inf.tags.has("stack") ? null : inf.tags.has("flow") ? { kind: "flow" } : inf.tags.has("auto") ? { kind: "auto" } : colsTag ? { kind: "cols", n: +colsTag[1] } : pick(dflt);
       if (ex.layout && ex.layout.kind === "cols" && !(ex.layout.n >= 2)) ex.layout = null;
     }
     byId.set(id, ex);
@@ -1923,7 +1923,14 @@ function compileOne(tree, opts) {
         if (wide) h = h.replace(/^<div class="ex-item/, '<div class="ex-item ex-wide');
         return h + (it.brk && k < b.items.length - 1 ? `<span class="ex-brk" aria-hidden="true"></span>` : "");
       }).join("");
-      body += b.layout.kind === "flow" ? `<div class="ex-items ex-flow">${its}</div>` : `<div class="ex-items ex-cols" style="--cols:${b.layout.n}">${its}</div>`;
+      if (b.layout.kind === "auto") {
+        // #auto：いちばん長い項目が入るなら2列・3列、入らなければ縦。幅は表示のあとで測って決める（applyAutoEx）
+        const plain = it => String((it.judg || "") + (it.text || "")).replace(/\{[a-z-]+:([^{}]*)\}(\{[^{}]*\})?/gi, "$1").replace(/<[^>]+>/g, "");
+        const anyWide = b.items.some(it => it.gloss || it.subitems || (it.lines && it.lines.length > 1));
+        const w = anyWide ? 999 : Math.max(...b.items.map(it => (typeof textEm === "function" ? textEm(plain(it)) : plain(it).length * .6) + 1.75 + .4)) + (ctx.jw || 0);
+        body += `<div class="ex-items ex-auto" data-w="${w.toFixed(2)}" data-n="${b.items.length}">${its}</div>`;
+      }
+      else body += b.layout.kind === "flow" ? `<div class="ex-items ex-flow">${its}</div>` : `<div class="ex-items ex-cols" style="--cols:${b.layout.n}">${its}</div>`;
     }
     else body += b.items.map(it => lineHTML(it, it.letter, ctx)).join("");
     if (!b.header && b.fns && b.fns.length) body += fnHTML(b.fns);
@@ -2091,6 +2098,7 @@ function renderInner() {
   try { const sub = n => n.children.reduce((m, k) => Math.max(m, sub(k)), n.lastLine ?? n.line ?? -1); docLineRanges = activeDocs(tree).map(d => [d.line, sub(d)]); } catch (_) {}
   try { if (viewMode !== "page") updateInd(true); } catch (_) {}
   try { decoratePub(paper); } catch (_) {}
+  try { applyAutoEx(paper); } catch (_) {}
   lastDocSettings = res.settings || {};
   mountEditors();
   if (src._paint) src._paint();
@@ -6833,6 +6841,13 @@ async function renderPagesNow(token, force, only) {
   const work = document.createElement("div");
   work.className = "paper paged";
   work.innerHTML = srcHTML;
+  // #auto の例文：ページの本文の幅（em）で2列・3列にするかを決める
+  try {
+    const c = effectivePage(), pw = String(PAPER_SIZES[c.size] || PAPER_SIZES.A4).split(" ")[0];
+    const wmm = /in$/.test(pw) ? parseFloat(pw) * 25.4 : parseFloat(pw);
+    const bodyEm = (wmm - c.ml - c.mr) / 0.3528 / c.fs - 2.75;
+    applyAutoEx(work, () => bodyEm);
+  } catch (_) {}
   await dbxHydrate(work);
   work.querySelectorAll(".inline-edit, .empty").forEach(x => x.remove());
   // 脚注は、そのページの下に置く（本文の参照位置に脚注の中身を入れ、割り付けで下へ送る）
@@ -7359,6 +7374,20 @@ document.addEventListener("keydown", e => {
   if (!["Shift", "Meta", "Control", "Alt"].includes(e.key)) closeDateSug();
 }, true);
 document.addEventListener("mousedown", e => { if (dateSug && !dateSug.el.contains(e.target)) closeDateSug(); }, true);
+/* ---------- #auto の例文（a. b. を、入るなら2列・3列に） ---------- */
+function applyAutoEx(root, availEm) {
+  root.querySelectorAll(".ex-items.ex-auto").forEach(el => {
+    const w = +el.dataset.w, items = +el.dataset.n || 2, gap = 1.6;
+    const avail = availEm ? availEm(el) : el.clientWidth / (parseFloat(getComputedStyle(el).fontSize) || 16);
+    let n = 1;
+    for (const k of [3, 2]) if (k <= items && k * w + (k - 1) * gap <= avail) { n = k; break; }
+    el.classList.toggle("ex-cols", n > 1);
+    if (n > 1) el.style.setProperty("--cols", n); else el.style.removeProperty("--cols");
+  });
+}
+let autoExTimer = 0;
+addEventListener("resize", () => { clearTimeout(autoExTimer); autoExTimer = setTimeout(() => { try { if (viewMode !== "page") applyAutoEx(paper); } catch (_) {} }, 150); });
+
 /* ---------- ⌘+クリックでタグを消したときの「ぽふっ」 ---------- */
 function poof(el) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
