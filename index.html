@@ -733,7 +733,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.11</div>
+    <div class="ver">v2.12</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1476,9 +1476,31 @@ function compileOne(tree, opts) {
     return ex;
   }
 
+  // 完了して隠したbulletの中の例文：表示には出さないが、例文番号はその分を取っておき、中のラベルも参照できるようにする
+  function ghostEx(n) {
+    const inf = info(n);
+    if (inf.tags.has("draft") || inf.tags.has("d") || inf.tags.has("fn")) return;
+    if (inf.tags.has("ex") && !inf.hyp) {
+      exCount++; exTotal++;
+      const num = exNumStr(exCount), id = uid();
+      exPaths.set(id, new Set());
+      inf.labels.forEach(l => defLabel(l, { kind: "ex", num, sub: [], id, hidden: true }, inf.line));
+      n.children.filter(k => info(k).tags.has("ex")).forEach((k, i) => {
+        const L = LETTERS[i] || String(i + 1), ki = info(k);
+        exPaths.get(id).add(L);
+        ki.labels.forEach(l => defLabel(l, { kind: "ex", num, sub: [L], id, hidden: true }, ki.line));
+        k.children.filter(x => info(x).tags.has("ex")).forEach((x, j) => {
+          const R2 = ROMAN[j] || String(j + 1); exPaths.get(id).add(L + R2);
+          info(x).labels.forEach(l => defLabel(l, { kind: "ex", num, sub: [L, R2], id, hidden: true }, info(x).line));
+        });
+      });
+      return;
+    }
+    n.children.forEach(ghostEx);
+  }
   function walk(node, depth) {
     for (const c of node.children) {
-      if (!visible(c)) continue;
+      if (!visible(c)) { if (opts.hideCompleted && c.completed) ghostEx(c); continue; }
       const inf = info(c);
       if (inf.tags.has("settings") || inf.tags.has("doc")) continue;
       // 改ページ・ページ番号の始まり（そのbulletの内容の前に置く）
@@ -2109,7 +2131,7 @@ function renderInner() {
   const active = editors.find(ed => ed.box.contains(ae));
   const sS = ae && ae.selectionStart !== undefined ? ae.selectionStart : 0, sE = ae && ae.selectionEnd !== undefined ? ae.selectionEnd : 0;
   const tree = parseSource(src.value);
-  const res = compile(tree, { showTags: $("show-tags").checked, hideCompleted: false, collapsed: typeof collapsedKeys !== "undefined" ? collapsedKeys : null, rootAsDoc: !!(typeof wf !== "undefined" && wf) });
+  const res = compile(tree, { showTags: $("show-tags").checked, hideCompleted: true, collapsed: typeof collapsedKeys !== "undefined" ? collapsedKeys : null, rootAsDoc: !!(typeof wf !== "undefined" && wf) });
   lastRanges = res.ranges;
   currentTitle = res.title || "（無題）";
   paper.innerHTML = res.html;
