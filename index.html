@@ -733,7 +733,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.10</div>
+    <div class="ver">v2.11</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -743,7 +743,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <button id="tab-out" role="tab" aria-selected="true">表示</button>
     </div>
     <div class="spacer"></div>
-    <label class="chk" for="hide-done" title="完了したbulletを箇条書きの欄で隠す（表示・PDFには出ます。中のラベルも参照できます）"><input type="checkbox" id="hide-done" checked>完了ノードを隠す</label>
+    <label class="chk" for="hide-done" title="完了したbulletを箇条書きの欄で隠す（表示・PDFには出ます。中のラベルも参照できます）"><input type="checkbox" id="hide-done">完了ノードを隠す</label>
     <label class="chk" for="show-tags" title="表示に #タグ・@タグを出す（#sec などの記法のタグは出しません）"><input type="checkbox" id="show-tags">タグを表示</label>
     <button id="btn-wf" type="button" aria-expanded="false">Workflowy接続</button>
     <a class="btn-link" id="btn-manual" href="https://claude.ai/artifact/WohQ54bbMg7rzVXwdXisrX" target="_blank" rel="noopener" title="記法とショートカットの仕様書（別のタブで開きます）">マニュアル</a>
@@ -2169,7 +2169,9 @@ src.addEventListener("input", () => {
   clearTimeout(timer); timer = setTimeout(render, 120);
   if (!imkBusy) imkNoteEdit(src.value.slice(0, src.selectionStart).split("\n").length - 1);
 });
-$("hide-done").addEventListener("change", () => { try { lpOv.render(); } catch (_) {} });
+// 「完了ノードを隠す」：既定はオフ。切り替えたら覚えておく
+$("hide-done").checked = store.get("thync.hidedone") === "1";
+$("hide-done").addEventListener("change", () => { store.set("thync.hidedone", $("hide-done").checked ? "1" : "0"); try { lpOv.render(); } catch (_) {} });
 $("show-tags").checked = store.get("thync.showtags") === "1";
 $("show-tags").addEventListener("change", () => { store.set("thync.showtags", $("show-tags").checked ? "1" : "0"); keepScroll(render); });
 $("btn-sample").addEventListener("click", () => { editors = []; src.value = SAMPLE; render(); });
@@ -4933,6 +4935,7 @@ window.addEventListener("keydown", e => {
   if (CMD(e) && !e.altKey && !e.shiftKey && e.code === "KeyO") {
     e.preventDefault();
     $("hide-done").checked = !$("hide-done").checked;
+    store.set("thync.hidedone", $("hide-done").checked ? "1" : "0");
     try { lpOv.render(); } catch (_) {}
     toast($("hide-done").checked ? "完了した項目を隠しました" : "完了した項目を表示しました");
     return;
