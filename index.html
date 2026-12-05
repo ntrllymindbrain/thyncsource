@@ -206,6 +206,7 @@ textarea {
 /* 下位例文の横並び（#flow・#cols2 など） */
 .ex-items.ex-flow { display: flex; flex-wrap: wrap; column-gap: 2.2em; row-gap: .15em; align-items: flex-start; }
 .ex-items.ex-flow > .ex-item { grid-template-columns: var(--ex-let, 1.75em) var(--jw, 0px) auto; max-width: 100%; }
+.ex-items.ex-flow.ex-even { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); column-gap: 2.2em; }
 .ex-items.ex-cols { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); column-gap: 1.6em; row-gap: .15em; }
 .ex-items > .ex-wide, .ex-items > .ex-brk { flex-basis: 100%; grid-column: 1 / -1; }
 .ex-items.ex-flow > .ex-wide { grid-template-columns: var(--ex-let, 1.75em) var(--jw, 0px) 1fr; }
@@ -732,7 +733,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.09</div>
+    <div class="ver">v2.10</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1942,7 +1943,19 @@ function compileOne(tree, opts) {
         const w = anyWide ? 999 : Math.max(...b.items.map(it => (typeof textEm === "function" ? textEm(plain(it)) : plain(it).length * .6) + 1.75 + .4)) + (ctx.jw || 0);
         body += `<div class="ex-items ex-auto" data-w="${w.toFixed(2)}" data-n="${b.items.length}">${its}</div>`;
       }
-      else body += b.layout.kind === "flow" ? `<div class="ex-items ex-flow">${its}</div>` : `<div class="ex-items ex-cols" style="--cols:${b.layout.n}">${its}</div>`;
+      else if (b.layout.kind === "flow") {
+        // 余裕があれば均等幅の段組みにするための、各項目の幅の見積もり（em。画像の |N は全体の N%：「pN」）
+        const plain = it => String((it.judg || "") + (it.text || "")).replace(/\{img:[^{}]*\}/gi, "").replace(/\{[a-z-]+:([^{}]*)\}(\{[^{}]*\})?/gi, "$1").replace(/<[^>]+>/g, "");
+        const ws = b.items.map(it => {
+          if (it.gloss || it.subitems || (it.lines && it.lines.length > 1)) return "x";
+          const m = String(it.text || "").match(/\{img:[^{}|]*(?:\||w=)(\d+)/i);
+          const tw = (typeof textEm === "function" ? textEm(plain(it)) : plain(it).length * .6) + 1.75 + .4 + (ctx.jw || 0);
+          return m ? `p${m[1]}+${(1.75 + .4).toFixed(2)}` : tw.toFixed(2);
+        });
+        const nobr = b.items.slice(0, -1).some(it => it.brk);
+        body += `<div class="ex-items ex-flow"${nobr ? "" : ` data-ws="${ws.join(",")}"`}>${its}</div>`;
+      }
+      else body += `<div class="ex-items ex-cols" style="--cols:${b.layout.n}">${its}</div>`;
     }
     else body += b.items.map(it => lineHTML(it, it.letter, ctx)).join("");
     if (!b.header && b.fns && b.fns.length) body += fnHTML(b.fns);
@@ -7411,6 +7424,20 @@ function applyAutoEx(root, availEm) {
     for (const k of [3, 2]) if (k <= items && k * w + (k - 1) * gap <= avail) { n = k; break; }
     el.classList.toggle("ex-cols", n > 1);
     if (n > 1) el.style.setProperty("--cols", n); else el.style.removeProperty("--cols");
+  });
+  // #flow：均等幅の段組みにしても行数が増えないなら、均等幅にする
+  root.querySelectorAll(".ex-items.ex-flow[data-ws]").forEach(el => {
+    const raw = el.dataset.ws.split(","), gap = 2.2;
+    el.classList.remove("ex-even"); el.style.removeProperty("--cols");
+    if (raw.some(x => x === "x") || raw.length < 2) return;
+    const avail = availEm ? availEm(el) : el.clientWidth / (parseFloat(getComputedStyle(el).fontSize) || 16);
+    if (!(avail > 0)) return;
+    const ws = raw.map(x => x[0] === "p" ? (() => { const [p, add] = x.slice(1).split("+"); return +p / 100 * avail + (+add || 0); })() : +x);
+    let rows = 1, line = 0;
+    for (const w of ws) { if (line && line + gap + w > avail) { rows++; line = w; } else line = line ? line + gap + w : w; }
+    const mx = Math.max(...ws), n = ws.length;
+    let k = 1; for (let c = n; c >= 2; c--) if (c * mx + (c - 1) * gap <= avail) { k = c; break; }
+    if (k >= 2 && Math.ceil(n / k) <= rows) { el.classList.add("ex-even"); el.style.setProperty("--cols", k); }
   });
 }
 let autoExTimer = 0;
