@@ -196,12 +196,15 @@ textarea {
 .judg-in { position: absolute; right: .12em; top: 0; white-space: nowrap; }
 .ex-subhead { }
 /* 下位例文の横並び（#flow・#cols2 など） */
-.ex-items.ex-flow { display: flex; flex-wrap: wrap; column-gap: 2.2em; row-gap: .15em; align-items: baseline; }
+.ex-items.ex-flow { display: flex; flex-wrap: wrap; column-gap: 2.2em; row-gap: .15em; align-items: flex-start; }
 .ex-items.ex-flow > .ex-item { grid-template-columns: var(--ex-let, 1.75em) var(--jw, 0px) auto; max-width: 100%; }
 .ex-items.ex-cols { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); column-gap: 1.6em; row-gap: .15em; }
 .ex-items > .ex-wide, .ex-items > .ex-brk { flex-basis: 100%; grid-column: 1 / -1; }
 .ex-items.ex-flow > .ex-wide { grid-template-columns: var(--ex-let, 1.75em) var(--jw, 0px) 1fr; }
 .ex-brk { height: 0; width: 100%; }
+/* 横並びの中の画像の「|25」（幅25%）は、項目の幅ではなく例文全体の幅に対しての割合にする（項目の幅は中身で決まるので、%だと定まらない） */
+.ex-items { container-type: inline-size; }
+.ex-items .img-wrap.sized { width: calc(var(--imgw) * 1cqw) !important; }
 .gl-pre { }
 .gl-words { display: flex; flex-wrap: wrap; column-gap: 0; }
 .gl-w > span { padding-right: 1em; }
@@ -721,7 +724,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.07</div>
+    <div class="ver">v2.08</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -5814,7 +5817,7 @@ function imgHTML(kind, arg) {
   if (!dbx && !/^(https?:|data:image\/)/i.test(url)) return `<span class="hl-err">［画像のURLが読めません］</span>`;
   const width = kind === "wfimg" ? imgWidths[url] : w;
   const srcAttr = dbx ? (dbxURLs.get(dbx[1]) ? `src="${dbxURLs.get(dbx[1])}" ` : "") + `data-dbx="${esc(dbx[1])}"` : `src="${esc(url)}"`;
-  return `<span class="img-wrap${width ? " sized" : ""}" data-kind="${kind}" data-url="${esc(url)}"${width ? ` style="width:${width}%"` : ""}><img ${srcAttr} alt="" draggable="false"><span class="img-handle" title="ドラッグで大きさを変える（ダブルクリックで元の大きさ）"></span></span>`;
+  return `<span class="img-wrap${width ? " sized" : ""}" data-kind="${kind}" data-url="${esc(url)}"${width ? ` style="width:${width}%;--imgw:${width}"` : ""}><img ${srcAttr} alt="" draggable="false"><span class="img-handle" title="ドラッグで大きさを変える（ダブルクリックで元の大きさ）"></span></span>`;
 }
 // Workflowyのノードの中から画像のURLを探す（ファイル添付の形は資料にないので、data などを広く見る）
 function wfImagesOf(n) {
