@@ -76,6 +76,14 @@ body.phone header.bar { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
 body.phone header.bar > :not(.mark):not(.tabs):not(#btn-more):not(.chip) { display: none; }
 body.phone header.bar > .chip[hidden] { display: none; }
 body.phone header.bar .mark { white-space: nowrap; font-size: 14px; }
+/* スマホ：表示欄の上の帯（Web／ページ・PDF・表示の大きさ）と説明は隠し、右下の「表示」ボタンで下から出し入れする */
+body.phone .pane-out > .viewbar:not(#_) { display: none; }
+body.phone .out-hint { display: none; }
+body.phone.vb-open .pane-out > .viewbar:not(#_) { display: flex; position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); top: auto; margin: 0; padding: 12px 12px 10px; max-width: none; z-index: 12; background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 10px 34px rgba(15,20,30,.28); clip-path: none; row-gap: 8px; }
+.vb-fab { display: none; }
+body.phone .vb-fab { display: inline-flex; align-items: center; gap: 4px; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 11; font: 13px/1 var(--font-ui); padding: 9px 13px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); box-shadow: 0 4px 14px rgba(15,20,30,.18); }
+body.phone.vb-open .vb-fab { z-index: 13; }
+body.phone #main[data-view="in"] .vb-fab { display: none; }
 body.phone #btn-more { display: inline-flex; margin-left: auto; font-size: 16px; line-height: 1; padding: 6px 12px; }
 body.phone header.bar.more-open { flex-wrap: wrap; }
 body.phone header.bar.more-open > :not([hidden]):not(#_):not(.mark):not(.tabs) { display: revert; }  /* :not(#_) は、隠す側の規則より強くするため */
@@ -724,7 +732,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.08</div>
+    <div class="ver">v2.09</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -791,7 +799,8 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
     </section>
     <div class="vsplit" id="vsplit" title="ドラッグで左右の幅を変える（ダブルクリックで元に戻す）" role="separator" aria-orientation="vertical"></div>
     <section class="pane-out" id="pane-out" data-pane="main">
-      <div class="viewbar">
+      <button type="button" class="vb-fab" id="vb-fab" aria-expanded="false" aria-controls="vb-main">表示 ▴</button>
+      <div class="viewbar" id="vb-main">
         <div class="seg" role="group" aria-label="表示の形"><button type="button" data-vm="web">Web</button><button type="button" data-vm="page">ページ</button></div><label class="bn-tog" title="紙面に、元のbulletの通し番号を薄く出す（印刷・PDFには出ません）"><input type="checkbox" id="bn-show"> 番号</label>
         <button type="button" id="btn-pageset" aria-expanded="false">ページ設定</button>
         <span class="pdf-range"><input type="text" id="pdf-pages" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="全体" aria-label="PDFにするページ（各ページ右下の通し番号で。例：5-7、2,4-10。空なら全体）" title="各ページ右下の薄い通し番号で指定（例：5-7、2,4-10）。空なら全体"><button type="button" id="btn-pdf">をPDF出力</button></span>
@@ -7377,6 +7386,22 @@ document.addEventListener("keydown", e => {
   if (!["Shift", "Meta", "Control", "Alt"].includes(e.key)) closeDateSug();
 }, true);
 document.addEventListener("mousedown", e => { if (dateSug && !dateSug.el.contains(e.target)) closeDateSug(); }, true);
+/* ---------- スマホ：表示の設定（Web／ページ・PDF・大きさ）を下から出し入れ ---------- */
+{
+  const fab = $("vb-fab");
+  const setOpen = v => {
+    document.body.classList.toggle("vb-open", v); fab.setAttribute("aria-expanded", v); fab.textContent = v ? "閉じる ▾" : "表示 ▴";
+    // 開いているあいだは、ボタンを出てきた帯のすぐ上へ
+    fab.style.bottom = v ? `calc(${$("vb-main").offsetHeight + 16}px + env(safe-area-inset-bottom))` : "";
+  };
+  fab.addEventListener("click", e => { e.stopPropagation(); setOpen(!document.body.classList.contains("vb-open")); });
+  document.addEventListener("click", e => {
+    if (!document.body.classList.contains("vb-open")) return;
+    if (e.target.closest && e.target.closest("#vb-main, #vb-fab, .pop, #page-pop, .dialog-back")) return;
+    setOpen(false);
+  });
+}
+
 /* ---------- #auto の例文（a. b. を、入るなら2列・3列に） ---------- */
 function applyAutoEx(root, availEm) {
   root.querySelectorAll(".ex-items.ex-auto").forEach(el => {
