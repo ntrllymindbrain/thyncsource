@@ -733,7 +733,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.12</div>
+    <div class="ver">v2.13</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -864,6 +864,12 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
     <div class="wf-acts"><button type="button" id="wf-save">この端末に保存</button><button type="button" id="wf-test" class="primary">接続テスト</button><button type="button" id="wf-forget">キーを消す</button></div>
     <p class="hint">キーはこのブラウザの中だけに保存します。中継を使う場合、キーは中継を通ってWorkflowyに届きますが、中継には保存されません。共用のパソコンでは保存しないでください。</p>
     <p class="wf-status" id="wf-status" role="status"></p>
+    <div class="xfer">
+      <p class="warnline" id="xfer-warn" hidden>いまは GitHub Pages 以外（Claude の画面の中など）で開いています。ここでは、入れた設定が次に開いたときに残らないことがあります。ふだんは https://ntrllymindbrain.github.io/thyncsource/ を開いて使ってください（iPhoneは Safari で開いて「ホーム画面に追加」すると、保存が消えにくくなります）。</p>
+      <div class="wf-acts"><button type="button" id="xfer-out">設定を書き出す</button><button type="button" id="xfer-in">設定を読み込む</button><label class="chk-line"><input type="checkbox" id="xfer-secret" checked> キーも含める</label></div>
+      <textarea id="xfer-box" class="diag-out" hidden spellcheck="false" autocomplete="off"></textarea>
+      <p class="hint">別の端末（Mac → iPhone など）へ設定を持っていくときは、こちらで「設定を書き出す」→ 出てきた文字列を自分だけが見られる方法で送り、向こうの「設定を読み込む」に貼ります。</p>
+    </div>
     <label for="wf-url">原稿のURL</label>
     <input type="text" id="wf-url" autocomplete="off" spellcheck="false" placeholder="原稿のいちばん上のbulletのURL（またはID）">
     <div class="wf-acts"><button type="button" id="wf-load" class="primary">読み込む</button><button type="button" id="wf-sync">Workflowyへ保存</button><button type="button" id="wf-pull">Workflowyから取り込む</button><button type="button" id="wf-unlink">つなぐのをやめる</button><button type="button" id="wf-diag" title="画像などがWorkflowyからどんな形で届いているかを見る">データの形を調べる</button></div>
@@ -4990,6 +4996,39 @@ document.addEventListener("click", e => {
 });
 $("img-token").value = store.get("thync.imgtoken") || "";
 $("wf-save").addEventListener("click", () => { store.set("thync.wfkey", $("wf-key").value.trim()); store.set("thync.wfrelay", $("wf-relay").value.trim()); store.set("thync.imgtoken", $("img-token").value.trim()); wfStatus("この端末に保存しました。"); });
+// 入れたらすぐこの端末に保存する（「この端末に保存」を押し忘れても消えないように）
+[["wf-key", "thync.wfkey"], ["wf-relay", "thync.wfrelay"], ["img-token", "thync.imgtoken"], ["dbx-key", "thync.dbxkey"], ["wf-url", "thync.wfurl"]].forEach(([id, k]) => {
+  const el = $(id); if (!el) return;
+  const save = () => { const v = el.value.trim(); if (v) store.set(k, v); };
+  el.addEventListener("change", save); el.addEventListener("blur", save);
+});
+// ブラウザに「この保存を勝手に消さないで」と頼む（ホーム画面に追加したアプリや Chrome では効く）
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
+// 設定の引き継ぎ：別の端末（Mac → iPhone など）へ、接続の設定と自分用ショートカットなどを持っていく
+const XFER_KEYS = ["thync.wfurl", "thync.wfrelay", "thync.wfkey", "thync.dbxkey", "thync.dbxrt", "thync.imgtoken", "thync.mysc", "thync.page", "thync.pagepresets", "thync.font", "thync.color", "thync.wfnoconfirm", "thync.wftable", "thync.wftrash", "thync.wfhistdoc", "thync.wfmemo", "thync.ks", "thync.attags", "thync.showtags", "thync.bnshow"];
+const SECRET_KEYS = new Set(["thync.wfkey", "thync.dbxrt", "thync.imgtoken"]);
+$("xfer-out").addEventListener("click", () => {
+  const withSecret = $("xfer-secret").checked, o = {};
+  for (const k of XFER_KEYS) { if (!withSecret && SECRET_KEYS.has(k)) continue; const v = store.get(k); if (v != null && v !== "") o[k] = v; }
+  const code = "THYNC1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  $("xfer-box").hidden = false; $("xfer-box").value = code; $("xfer-box").select();
+  copyText(code); wfStatus(`設定（${Object.keys(o).length}件${withSecret ? "・キーを含む" : ""}）を引き継ぎ用の文字列にしてコピーしました。もう一方の端末の「設定を読み込む」に貼ってください。${withSecret ? "キーが入っているので、人に送ったり残したりしないでください。" : ""}`);
+});
+$("xfer-in").addEventListener("click", () => {
+  const box = $("xfer-box");
+  if (box.hidden || !box.value.trim()) { box.hidden = false; box.value = ""; box.placeholder = "THYNC1: で始まる文字列をここに貼って、もう一度「設定を読み込む」"; box.focus(); return; }
+  try {
+    const t = box.value.trim(); if (!/^THYNC1:/.test(t)) throw new Error("THYNC1: で始まる文字列ではありません");
+    const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(7)))));
+    let n = 0; for (const [k, v] of Object.entries(o)) if (XFER_KEYS.includes(k) && typeof v === "string") { store.set(k, v); n++; }
+    box.value = ""; box.hidden = true;
+    wfStatus(`設定を ${n} 件読み込みました。画面を読み込み直します…`); setTimeout(() => location.reload(), 900);
+  } catch (e) { wfStatus("読み込めませんでした：" + e.message); }
+});
+// Claude のアプリの中など、保存が残らない場所で開いているときに知らせる
+try {
+  if (window.top !== window || !/github\.io$/.test(location.hostname)) $("xfer-warn").hidden = false;
+} catch (_) { $("xfer-warn").hidden = false; }
 $("wf-forget").addEventListener("click", () => { try { localStorage.removeItem("thync.wfkey"); } catch (e) {} $("wf-key").value = ""; wfStatus("キーを消しました。"); });
 $("wf-test").addEventListener("click", async () => {
   const key = $("wf-key").value.trim();
