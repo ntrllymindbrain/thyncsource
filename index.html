@@ -733,7 +733,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.13</div>
+    <div class="ver">v2.14</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -868,7 +868,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <p class="warnline" id="xfer-warn" hidden>いまは GitHub Pages 以外（Claude の画面の中など）で開いています。ここでは、入れた設定が次に開いたときに残らないことがあります。ふだんは https://ntrllymindbrain.github.io/thyncsource/ を開いて使ってください（iPhoneは Safari で開いて「ホーム画面に追加」すると、保存が消えにくくなります）。</p>
       <div class="wf-acts"><button type="button" id="xfer-out">設定を書き出す</button><button type="button" id="xfer-in">設定を読み込む</button><label class="chk-line"><input type="checkbox" id="xfer-secret" checked> キーも含める</label></div>
       <textarea id="xfer-box" class="diag-out" hidden spellcheck="false" autocomplete="off"></textarea>
-      <p class="hint">別の端末（Mac → iPhone など）へ設定を持っていくときは、こちらで「設定を書き出す」→ 出てきた文字列を自分だけが見られる方法で送り、向こうの「設定を読み込む」に貼ります。</p>
+      <p class="hint">別の端末（Mac → iPhone など）へ設定を持っていくときは、こちらで「設定を書き出す」→ 出てきたリンクを自分だけが見られる方法で送り、向こうでそのリンクを開きます（または「設定を読み込む」に貼る）。iPhoneでホーム画面に追加したアイコンから使っている場合は、Safariとは保存場所が別なので、アイコンから開いた画面の「設定を読み込む」に貼ってください。</p>
     </div>
     <label for="wf-url">原稿のURL</label>
     <input type="text" id="wf-url" autocomplete="off" spellcheck="false" placeholder="原稿のいちばん上のbulletのURL（またはID）">
@@ -5010,21 +5010,51 @@ const SECRET_KEYS = new Set(["thync.wfkey", "thync.dbxrt", "thync.imgtoken"]);
 $("xfer-out").addEventListener("click", () => {
   const withSecret = $("xfer-secret").checked, o = {};
   for (const k of XFER_KEYS) { if (!withSecret && SECRET_KEYS.has(k)) continue; const v = store.get(k); if (v != null && v !== "") o[k] = v; }
-  const code = "THYNC1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-  $("xfer-box").hidden = false; $("xfer-box").value = code; $("xfer-box").select();
-  copyText(code); wfStatus(`設定（${Object.keys(o).length}件${withSecret ? "・キーを含む" : ""}）を引き継ぎ用の文字列にしてコピーしました。もう一方の端末の「設定を読み込む」に貼ってください。${withSecret ? "キーが入っているので、人に送ったり残したりしないでください。" : ""}`);
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(o)))), code = "THYNC1:" + b64;
+  const link = "https://ntrllymindbrain.github.io/thyncsource/#import=" + b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  $("xfer-box").hidden = false; $("xfer-box").value = link; $("xfer-box").select();
+  copyText(link); wfStatus(`設定（${Object.keys(o).length}件${withSecret ? "・キーを含む" : ""}）を引き継ぎ用のリンクにしてコピーしました。もう一方の端末でこのリンクを開くか、「設定を読み込む」に貼ってください。${withSecret ? "キーが入っているので、人に送ったり残したりしないでください。" : ""}`);
 });
 $("xfer-in").addEventListener("click", () => {
   const box = $("xfer-box");
-  if (box.hidden || !box.value.trim()) { box.hidden = false; box.value = ""; box.placeholder = "THYNC1: で始まる文字列をここに貼って、もう一度「設定を読み込む」"; box.focus(); return; }
+  if (box.hidden || !box.value.trim()) { box.hidden = false; box.value = ""; box.placeholder = "書き出したリンク（または THYNC1: で始まる文字列）をここに貼って、もう一度「設定を読み込む」"; box.focus(); return; }
   try {
-    const t = box.value.trim(); if (!/^THYNC1:/.test(t)) throw new Error("THYNC1: で始まる文字列ではありません");
-    const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(7)))));
-    let n = 0; for (const [k, v] of Object.entries(o)) if (XFER_KEYS.includes(k) && typeof v === "string") { store.set(k, v); n++; }
+    const n = xferImport(box.value);
     box.value = ""; box.hidden = true;
     wfStatus(`設定を ${n} 件読み込みました。画面を読み込み直します…`); setTimeout(() => location.reload(), 900);
   } catch (e) { wfStatus("読み込めませんでした：" + e.message); }
 });
+// 引き継ぎの文字列を読む。メモやメッセージを通ると、前後に文字が付いたり、見えない文字・改行・全角のコロンが混ざったりするので、それを取り除いてから読む
+function xferDecode(text) {
+  let t = String(text || "").normalize("NFKC").replace(/[\u200b-\u200d\u2060\ufeff\ufffc]/g, "");
+  const m = t.match(/thync1\s*:\s*([A-Za-z0-9+/=\s_-]+)/i) || t.match(/[#&?]import=([A-Za-z0-9+/=%_-]+)/);
+  let b64 = m ? m[1] : t;
+  b64 = decodeURIComponent(b64).replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  let o;
+  try { o = JSON.parse(decodeURIComponent(escape(atob(b64)))); } catch (_) { throw new Error("引き継ぎの文字列として読めませんでした（途中で切れていないか確かめてください）"); }
+  if (!o || typeof o !== "object") throw new Error("中身が空です");
+  return o;
+}
+function xferImport(text) {
+  const o = xferDecode(text);
+  let n = 0; for (const [k, v] of Object.entries(o)) if (XFER_KEYS.includes(k) && typeof v === "string") { store.set(k, v); n++; }
+  if (!n) throw new Error("読み込める設定が入っていませんでした");
+  return n;
+}
+// 引き継ぎのリンク（…/thyncsource/#import=…）で開いたとき：読み込んで、アドレス欄からは消す
+function xferFromHash() {
+  try {
+    const h = location.hash.match(/[#&]import=([^&]+)/);
+    if (!h) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    const n = xferImport("#import=" + h[1]);
+    setTimeout(() => { toast(`引き継ぎのリンクから設定を ${n} 件読み込みました`); }, 300);
+    setTimeout(() => location.reload(), 1200);
+  } catch (e) { setTimeout(() => toast("引き継ぎのリンクを読めませんでした：" + e.message), 300); }
+}
+xferFromHash();
+addEventListener("hashchange", xferFromHash);
 // Claude のアプリの中など、保存が残らない場所で開いているときに知らせる
 try {
   if (window.top !== window || !/github\.io$/.test(location.hostname)) $("xfer-warn").hidden = false;
