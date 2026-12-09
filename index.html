@@ -743,7 +743,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.21</div>
+    <div class="ver">v2.22</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -4028,6 +4028,7 @@ class OutlineView {
     // ほかと重なっている（赤い）{lbl:…} は、消さずに新しいランダムのラベルに付け替える。重なりが解けたあとの ⌘+クリックはふつうに消す
     const relabel = span.classList.contains("hl-lbl") && span.classList.contains("hl-dup") && /^\{lbl:[^}]*\}$/.test(tag);
     const repl = relabel ? `{lbl:${newExLabel(-1)}}` : "";
+    const st0 = this.scrollState();
     const cut = text => {
       // nth 番目の出現位置
       let idx = -1;
@@ -4062,7 +4063,12 @@ class OutlineView {
       if (a >= 0 && this.items[a]) this.edit(a, null);
     }
     // 重なりが解けたので、相手の行の赤い印も消す（書いている行のカーソルはそのまま）
-    if (relabel) setTimeout(() => { const a = this.active, c = this.ta ? this.ta.selectionStart : null; this.render(); if (a >= 0 && this.items[a]) this.edit(a, c); }, 0);
+    if (relabel) setTimeout(() => {
+      // 画面の位置は⌘+クリックの前のまま（書き直しでスクロールが動かないように）
+      const a = this.active, c = this.ta ? this.ta.selectionStart : null;
+      this.render(); if (a >= 0 && this.items[a]) this.edit(a, c);
+      this.scrollState(st0); requestAnimationFrame(() => this.scrollState(st0));
+    }, 0);
     toast(relabel ? `重なっていた ${tag} を ${repl} に付け替えました` : `${opener ? tag + "…}" : tag} を外しました`);
   }
   onClick(e) {
