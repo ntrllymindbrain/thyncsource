@@ -743,7 +743,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.19</div>
+    <div class="ver">v2.20</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -4019,6 +4019,9 @@ class OutlineView {
     const SEL = ".hl-tag,.hl-tag2,.hl-lbl,.hl-ref,.hl-cmd";
     const nth = [...scope.querySelectorAll(SEL)].filter(s => s.textContent === tag).indexOf(span);
     const opener = span.classList.contains("hl-cmd") && /(:|\{)$/.test(tag);
+    // ほかと重なっている（赤い）{lbl:…} は、消さずに新しいランダムのラベルに付け替える。重なりが解けたあとの ⌘+クリックはふつうに消す
+    const relabel = span.classList.contains("hl-lbl") && span.classList.contains("hl-dup") && /^\{lbl:[^}]*\}$/.test(tag);
+    const repl = relabel ? `{lbl:${newExLabel(-1)}}` : "";
     const cut = text => {
       // nth 番目の出現位置
       let idx = -1;
@@ -4031,12 +4034,12 @@ class OutlineView {
         if (j >= text.length) return text;
         out = text.slice(0, idx) + text.slice(idx + tag.length, j) + text.slice(j + 1);
       } else {
-        out = text.slice(0, idx) + text.slice(idx + tag.length);
+        out = text.slice(0, idx) + repl + text.slice(idx + tag.length);
       }
       return out.replace(/[ \t]{2,}/g, " ").replace(/^\s+|\s+$/g, "");
     };
     this.exploded = true;
-    try { poof(span); } catch (_) {}
+    if (!relabel) { try { poof(span); } catch (_) {} }
     if (this.ta && i === this.active) {
       const ta = this.ta, v = ta.value, nv = cut(v);
       if (nv === v) return;
@@ -4052,7 +4055,9 @@ class OutlineView {
       this.structural(() => { this.items[i].text = nv; });
       if (a >= 0 && this.items[a]) this.edit(a, null);
     }
-    toast(`${opener ? tag + "…}" : tag} を外しました`);
+    // 重なりが解けたので、相手の行の赤い印も消す（書いている行のカーソルはそのまま）
+    if (relabel) setTimeout(() => { const a = this.active, c = this.ta ? this.ta.selectionStart : null; this.render(); if (a >= 0 && this.items[a]) this.edit(a, c); }, 0);
+    toast(relabel ? `重なっていた ${tag} を ${repl} に付け替えました` : `${opener ? tag + "…}" : tag} を外しました`);
   }
   onClick(e) {
     if (this.exploded) { this.exploded = false; return; }
