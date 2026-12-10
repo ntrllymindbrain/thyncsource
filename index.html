@@ -744,7 +744,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.23</div>
+    <div class="ver">v2.24</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -881,6 +881,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <textarea id="xfer-box" class="diag-out" hidden spellcheck="false" autocomplete="off"></textarea>
       <p class="hint">別の端末（Mac → iPhone など）へ設定を持っていくときは、こちらで「設定を書き出す」→ 出てきたリンクを自分だけが見られる方法で送り、向こうでそのリンクを開きます（または「設定を読み込む」に貼る）。iPhoneでホーム画面に追加したアイコンから使っている場合は、Safariとは保存場所が別なので、アイコンから開いた画面の「設定を読み込む」に貼ってください。</p>
     </div>
+    <label class="chk-line"><input type="checkbox" id="wf-autosave"> 自動で保存する（手を止めて10秒後。大きな変更だけは確かめてから）</label>
     <label for="wf-url">原稿のURL</label>
     <input type="text" id="wf-url" autocomplete="off" spellcheck="false" placeholder="原稿のいちばん上のbulletのURL（またはID）">
     <div class="wf-acts"><button type="button" id="wf-load" class="primary">読み込む</button><button type="button" id="wf-sync">Workflowyへ保存</button><button type="button" id="wf-pull">Workflowyから取り込む</button><button type="button" id="wf-unlink">つなぐのをやめる</button><button type="button" id="wf-diag" title="画像などがWorkflowyからどんな形で届いているかを見る">データの形を調べる</button></div>
@@ -2217,6 +2218,7 @@ function renderInner() {
   // ほかのウィンドウから受け取ったままの原稿は書き戻さない（古い内容で上書きし合うのを防ぐ）
   if (src.value !== lastRemoteSrc) {
     if (autoHistSeen !== src.value) { autoHistSeen = src.value; scheduleAutoHistory(); }
+    try { scheduleAutoSave(); } catch (_) {}
     store.set("thync.src", src.value);
   }
 }
@@ -5061,7 +5063,7 @@ $("wf-save").addEventListener("click", () => { store.set("thync.wfkey", $("wf-ke
 // ブラウザに「この保存を勝手に消さないで」と頼む（ホーム画面に追加したアプリや Chrome では効く）
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
 // 設定の引き継ぎ：別の端末（Mac → iPhone など）へ、接続の設定と自分用ショートカットなどを持っていく
-const XFER_KEYS = ["thync.wfurl", "thync.wfrelay", "thync.wfkey", "thync.dbxkey", "thync.dbxrt", "thync.imgtoken", "thync.mysc", "thync.page", "thync.pagepresets", "thync.font", "thync.color", "thync.wfnoconfirm", "thync.wftable", "thync.wftrash", "thync.wfhistdoc", "thync.wfmemo", "thync.ks", "thync.attags", "thync.showtags", "thync.bnshow"];
+const XFER_KEYS = ["thync.autosave", "thync.wfurl", "thync.wfrelay", "thync.wfkey", "thync.dbxkey", "thync.dbxrt", "thync.imgtoken", "thync.mysc", "thync.page", "thync.pagepresets", "thync.font", "thync.color", "thync.wfnoconfirm", "thync.wftable", "thync.wftrash", "thync.wfhistdoc", "thync.wfmemo", "thync.ks", "thync.attags", "thync.showtags", "thync.bnshow"];
 const SECRET_KEYS = new Set(["thync.wfkey", "thync.dbxrt", "thync.imgtoken"]);
 $("xfer-out").addEventListener("click", () => {
   const withSecret = $("xfer-secret").checked, o = {};
@@ -5115,6 +5117,8 @@ addEventListener("hashchange", xferFromHash);
 try {
   if (window.top !== window || !/github\.io$/.test(location.hostname)) $("xfer-warn").hidden = false;
 } catch (_) { $("xfer-warn").hidden = false; }
+$("wf-autosave").checked = store.get("thync.autosave") !== "0";
+$("wf-autosave").addEventListener("change", () => { store.set("thync.autosave", $("wf-autosave").checked ? "1" : "0"); if ($("wf-autosave").checked) scheduleAutoSave(1000); else clearTimeout(autoTimer); });
 $("wf-forget").addEventListener("click", () => { try { localStorage.removeItem("thync.wfkey"); } catch (e) {} $("wf-key").value = ""; wfStatus("キーを消しました。"); });
 $("wf-test").addEventListener("click", async () => {
   const key = $("wf-key").value.trim();
@@ -5537,6 +5541,8 @@ async function runSync(plan) {
   } catch (e) {
     wfLogNote(`止まった：${doneN}/${total} ${e.message}`);
     docStatus(`途中で止まりました（${doneN}/${total}）：${e.message}`, "ng");
+    // 自動保存のときは小窓を出さず、少し待ってから自動でやり直す
+    if (autoQuiet) { toast("Workflowyへの自動保存が止まりました。1分ほどしてもう一度試します"); scheduleAutoSave(60000); return false; }
     // どこまで済んだかは覚えてあるので、もう一度保存すれば続きから進む（同じbulletを二重に作らない）
     $("sync-dlg-title").textContent = "Workflowyへの保存が途中で止まりました";
     $("sync-dlg-body").innerHTML = `<p>${esc(e.message)}</p><p>${doneN} / ${total} 件まで済んでいます。済んだ分は覚えてあるので、少し待ってから「もう一度保存」を押せば、残りの分だけ進みます。</p><p><button type="button" class="wf-log-copy">保存の記録をコピー</button>（何度やっても進まないときは、これをチャットに貼ってください）</p>`;
@@ -5563,6 +5569,40 @@ async function wfPruneBase() {
   if (wf.base.length !== before) saveWf();
   return before - wf.base.length;
 }
+// ---------- 自動保存：手を止めて10秒たったら、小さな変更はそのままWorkflowyへ保存する ----------
+//   ・消すbulletが4件以上／新しいbulletが10件以上の大きな変更は、自動では保存しない（「未保存」を押して確かめてから）
+//   ・タブを離れるとき・閉じるときは、待たずに保存する（そのときは @imakoko も置く）
+const AUTO_SAVE_MS = 10000;
+let autoTimer = 0, autoQuiet = false, autoBigSig = "";
+const autoSaveOn = () => store.get("thync.autosave") !== "0";
+function scheduleAutoSave(ms = AUTO_SAVE_MS) {
+  clearTimeout(autoTimer);
+  if (typeof wf === "undefined" || !wf || !autoSaveOn()) return;
+  autoTimer = setTimeout(() => autoSave(false), ms);
+}
+async function autoSave(leaving) {
+  if (!wf || !autoSaveOn()) return;
+  if (syncing || syncPrep) { if (!leaving) scheduleAutoSave(); return; }
+  if (!wfDirty()) return;
+  if (!$("sync-dlg").hidden || !$("root-dlg").hidden) return;
+  if (document.querySelector("textarea:focus, [contenteditable]:focus") && document.activeElement && document.activeElement.isComposing) { scheduleAutoSave(); return; }
+  if (extraRootLines().length) return;
+  if (leaving) { try { imkPlaceAll(); } catch (_) {} }
+  let plan; try { plan = planSync(); } catch (_) { return; }
+  if (!describePlan(plan)) { updateWfChip(); return; }
+  // 消すのが3件まで（「thyncSource 削除済み」から戻せる）・作るのが10件未満なら、自動で保存する
+  const big = plan.ops.trash.length > 3 || plan.ops.create.length >= 10;
+  if (big) {
+    const sig = `${plan.ops.trash.length}/${plan.ops.create.length}`;
+    if (autoBigSig !== sig && !leaving) { autoBigSig = sig; toast(`大きな変更（${plan.ops.trash.length ? `消すbullet ${plan.ops.trash.length} 件` : `新しいbullet ${plan.ops.create.length} 件`}）なので自動では保存しません。「未保存」を押して中身を確かめてから保存してください`); }
+    return;
+  }
+  autoQuiet = true; syncPrep = true;
+  try { await runSync(plan); } finally { autoQuiet = false; syncPrep = false; busyOff(); }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { clearTimeout(autoTimer); autoSave(true); } });
+addEventListener("pagehide", () => { clearTimeout(autoTimer); autoSave(true); });
+
 // 保存のあいだは「くるくる」を出しておく（長くかかっても止まっていないと分かるように）。二度押しは受け付けない
 let syncPrep = false;
 async function syncToWorkflowy() {
@@ -5574,6 +5614,7 @@ let busyT0 = 0, busyTimer = 0;
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".wf-log-copy")) { e.preventDefault(); copyWfLog(); } });
 function busyOn(text) {
   const b = $("wf-busy");
+  if (autoQuiet) { $("wf-chip") && $("wf-chip").classList.add("busy"); return; } // 自動保存のときは帯を出さず、ボタンのくるくるだけ
   if (b.hidden) { busyT0 = Date.now(); b.hidden = false; clearInterval(busyTimer); busyTimer = setInterval(() => { $("wf-busy-sec").textContent = Math.round((Date.now() - busyT0) / 1000) + "秒"; }, 1000); $("wf-busy-sec").textContent = "0秒"; }
   if (text) $("wf-busy-text").textContent = text;
   $("wf-chip") && $("wf-chip").classList.add("busy");
