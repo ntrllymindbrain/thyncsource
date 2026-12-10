@@ -223,6 +223,10 @@ textarea {
 .ex-items { container-type: inline-size; }
 .ex-items .img-wrap.sized { width: calc(var(--imgw) * 1cqw) !important; }
 .gl-pre { }
+.gl-right { margin-left: auto; padding-left: 1em; white-space: nowrap; }
+.gl-block { min-width: 0; }
+.ex-items.ex-flow > .ex-item.has-hfill { flex: 1 1 auto; grid-template-columns: var(--ex-let, 1.75em) var(--jw, 0px) 1fr; }
+.ex-items.ex-flow.has-gl > .ex-item.has-hfill { grid-template-columns: max-content var(--jw, 0px) 1fr; }
 .gl-words { display: flex; flex-wrap: wrap; column-gap: 0; }
 .gl-w > span { padding-right: 1em; }
 /* 横並び（#flow）の中のグロスは、語と語の間を詰める（読める範囲で） */
@@ -752,7 +756,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.28</div>
+    <div class="ver">v2.29</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1408,6 +1412,10 @@ function compileOne(tree, opts) {
     let judg = "";
     if (pre !== null) { const s = splitJudg(pre); judg = s.judg; pre = s.text; }
     const sa = splitJudg(a); if (!judg) judg = sa.judg; a = sa.text;
+    // #hfill：その後ろ（(FA) など）は語としてそろえず、行の右端に寄せる
+    let right = "";
+    { const k = a.indexOf("\uE000"); if (k >= 0) { right = a.slice(k + 1).replace(/\uE000/g, "").replace(/\uE004/g, "\u3000").trim(); a = a.slice(0, k); } }
+    { const k = b.indexOf("\uE000"); if (k >= 0) { if (!right) right = b.slice(k + 1).replace(/\uE000/g, "").trim(); b = b.slice(0, k); } }
     const wa = a.trim().split(/\s+/), wb = b.trim().split(/\s+/);
     if (wa.length !== wb.length) warn(`例文${where}のグロスで、原文${wa.length}語とグロス${wb.length}語の数が合いません。`);
     const words = [];
@@ -1423,7 +1431,7 @@ function compileOne(tree, opts) {
       const gl = blank(wb[i]).replace(/_(?!\{)/g, " ").replace(/\b(?:\d*[A-Z]{2,}[A-Z0-9]*|\d+[A-Z]+[A-Z0-9]*)\b/g, m => `{sc:${m.toLowerCase()}}`);
       words.push([src, gl, open]);
     }
-    return { judg, pre, words, tr, rowLines };
+    return { judg, pre, words, tr, rowLines, right };
   }
 
   // 例文の中のふつうの行（#ex の付いていない子）：記号なしでそのまま並べる。#br の後は改行
@@ -1976,7 +1984,7 @@ function compileOne(tree, opts) {
       // 開きかっこの分だけ、グロスの頭を見えない同じ幅の文字で下げる
       const pad = open ? `<span class="gl-pad" aria-hidden="true">${R(open)}</span>` : "";
       return `<span class="gl-w"><span class="gl-src${isCJK(a) ? " cjk" : ""}"${cAttr(rl.src)}>${R(a) || "&nbsp;"}</span><span class="gl-gl"${cAttr(rl.gl)}>${pad}${R(b) || (pad ? "" : "&nbsp;")}</span></span>`;
-    }).join("") + `</div>`;
+    }).join("") + (g.right ? `<span class="gl-right"${cAttr(rl.src)}>${R(g.right)}</span>` : "") + `</div>`;
     h += `<div class="gl-tr"${cAttr(rl.tr)}>${R(g.tr)}</div>`;
     return `<div class="gl-block">${h}</div>`;
   }
@@ -2026,6 +2034,8 @@ function compileOne(tree, opts) {
         const wide = !!((it.gloss && b.layout.kind !== "flow") || it.subitems || (it.lines && it.lines.length > 1));
         let h = lineHTML(it, it.letter, ctx);
         if (wide) h = h.replace(/^<div class="ex-item/, '<div class="ex-item ex-wide');
+        // #hfill のある項目は、行の残りいっぱいに広げる（右寄せの部分がその行の右端にそろう）
+        else if (/class="(hfill|gl-right)"/.test(h)) h = h.replace(/^<div class="ex-item/, '<div class="ex-item has-hfill');
         return h + (it.brk && k < b.items.length - 1 ? `<span class="ex-brk" aria-hidden="true"></span>` : "");
       }).join("");
       if (b.layout.kind === "auto") {
