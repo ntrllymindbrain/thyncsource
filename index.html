@@ -187,6 +187,7 @@ textarea {
 .paper h4 { font-size: .9375em; font-weight: 600; margin: 1.4em 0 .3em; }
 .secnum { margin-right: .8em; font-variant-numeric: tabular-nums; }
 .paper p { margin: 0 0 .3em; text-indent: 1em; text-align: justify; }
+.paper p.noind { text-indent: 0; }
 .paper ol.list, .paper ul.list { margin: .4em 0 .8em; padding-left: 2.2em; }
 .empty { color: var(--muted); font-family: var(--font-ui); text-align: center; padding: 40px 0; }
 
@@ -743,7 +744,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.22</div>
+    <div class="ver">v2.23</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1335,8 +1336,11 @@ function compileOne(tree, opts) {
   const subEnd = n => n.children.reduce((m, k) => Math.max(m, subEnd(k)), n.lastLine ?? -1);
   const touch = (b, a, z) => { b.min = b.min === undefined ? a : Math.min(b.min, a); b.max = b.max === undefined ? z : Math.max(b.max, z); };
   const flush = () => { if (para && para.parts.length) blocks.push(para); para = null; };
+  // #p で区切った直後に始まる段落は「はっきり段落を改めた」もの（例文のすぐ後でも字下げする）
+  let explicitAt = -1;
+  const breakPara = () => { flush(); explicitAt = blocks.length; };
   let warnedSlash = false, warnedBr = false;
-  const addSentence = (text, fns, line) => { if (!para) para = { type: "p", parts: [] }; para.parts.push({ text, fns, line }); };
+  const addSentence = (text, fns, line) => { if (!para) para = { type: "p", parts: [], explicit: explicitAt === blocks.length }; para.parts.push({ text, fns, line }); };
 
   function smartJoin(texts) {
     let out = "", prev = null;
@@ -1671,7 +1675,7 @@ function compileOne(tree, opts) {
         const segs = text.split(/\s*\uE001\s*/);
         segs.forEach((sg, k) => {
           if (sg) { addSentence(sg, k === segs.length - 1 ? fns : [], c.line); if (c.completed) para.parts[para.parts.length - 1].done = true; touch(para, c.line, c.line); }
-          if (k < segs.length - 1) flush();
+          if (k < segs.length - 1) breakPara();
         });
         text = "";
         if (fns.length && !segs[segs.length - 1] && para && para.parts.length) para.parts[para.parts.length - 1].fns.push(...fns);
@@ -1683,7 +1687,7 @@ function compileOne(tree, opts) {
       if (!fnPlaced && fns.length && para && para.parts.length) para.parts[para.parts.length - 1].fns.push(...fns);
       if (para) { touch(para, c.line, c.lastLine); fnNodes.forEach(k => touch(para, k.line, subEnd(k))); }
       walk({ children: c.children.filter(k => !info(k).tags.has("fn")) }, depth);
-      if (end) flush();
+      if (end) breakPara();
     }
   }
   walk(container, 0);
@@ -2039,7 +2043,9 @@ function compileOne(tree, opts) {
   let starUsed = false;
   let html = title ? `<h1${attrOf({ min: docNode.line, max: docNode.lastLine })}><span${cAttr(docNode.line)}>${R(title)}</span>${star}</h1>` : "";
   if (title && star) starUsed = true;
+  let prevType = null;
   for (const b of blocks) {
+    const afterEx = prevType === "ex" || prevType === "rep"; prevType = b.type;
     const at = attrOf(b);
     const before = html.length;
     if (b.type === "quote") {
@@ -2066,7 +2072,8 @@ function compileOne(tree, opts) {
       let brk = false;
       for (const p of b.parts) { if (brk) out += "<br>"; else if (prev !== null && needSpace(prev, p.text)) out += " "; brk = !!p.br; out += `<span class="bk${p.mirror !== undefined ? " mir" : ""}"${cAttr(p.line)}>` +
         (p.mirror !== undefined ? `<button type="button" class="mir-mark" data-mirror-src="${p.mirror}" title="ミラー：押すと元の場所へ">◇</button>` : "") + R(p.text) + fnHTML(p.fns) + `</span>`; prev = p.text; }
-      html += `<p${at}>${out}</p>`;
+      // 例文のすぐ後の段落は字下げしない（文の続き）。字下げしたいときは、その段落の頭に #p を書く
+      html += `<p${afterEx && !b.explicit ? ` class="noind"` : ""}${at}>${out}</p>`;
     } else if (b.type === "ex") {
       html += exHTML(b, false, at);
     } else if (b.type === "rep") {
