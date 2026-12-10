@@ -756,7 +756,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.29</div>
+    <div class="ver">v2.30</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -846,6 +846,13 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
    </div>
   </main>
   <div class="wf-busy" id="wf-busy" hidden role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="wf-busy-text">保存しています…</span><span class="wf-busy-sec" id="wf-busy-sec"></span><button type="button" class="wf-log-copy wf-busy-log" title="Workflowyとのやりとりの記録をコピー（キーや本文は入りません）">記録をコピー</button></div>
+  <div class="dialog-back" id="relbl-dlg" hidden>
+    <div class="dialog" role="dialog" aria-labelledby="relbl-title">
+      <h3 id="relbl-title">ラベルを振り替えますか？</h3>
+      <p class="hint" id="relbl-body"></p>
+      <div class="wf-acts end"><button type="button" id="relbl-no">そのまま貼る</button><button type="button" id="relbl-yes" class="primary">振り替えて貼る</button></div>
+    </div>
+  </div>
   <div class="dialog-back" id="root-dlg" hidden>
     <div class="dialog" role="dialog" aria-labelledby="root-dlg-title">
       <h3 id="root-dlg-title">字下げのない行が、いちばん上の行のほかにもあります</h3>
@@ -3921,7 +3928,7 @@ class OutlineView {
     const text = lines.some(l => /^\s*[-•*]\s/.test(l)) ? lines.map(l => /^\s*[-•*]\s/.test(l) ? l.replace(/^(\s*)[*•]\s/, "$1- ") : "- " + l.trim()).join("\n") : lines.map(l => "- " + l.trim()).join("\n");
     this.pasteItems(text);
   }
-  onPaste(e, ta) {
+  async onPaste(e, ta) {
     const cd = e.clipboardData; if (!cd) return;
     this.gotPaste = true;
     e.preventDefault();
@@ -3930,12 +3937,26 @@ class OutlineView {
     let text = null;
     const html = cd.getData("text/html");
     if (html && !plain) text = htmlToSource(html);
+    const s0 = ta.selectionStart, s1 = ta.selectionEnd, i0 = this.active;
+    // 貼る中の {lbl:…} が原稿のラベルと重なるときは、振り替えるか聞く
+    const fix = async t => {
+      const r = await relabelPaste(t);
+      if (r === t && !relabelAsked) return r;
+      relabelAsked = false;
+      if (this.active !== i0 && i0 >= 0 && this.items[i0]) this.edit(i0);
+      ta = this.ta || ta;
+      try { ta.focus({ preventScroll: true }); ta.setSelectionRange(s0, s1); } catch (_) {}
+      return r;
+    };
     if (!text) {
-      const t = cd.getData("text/plain") || "";
-      if (t.includes("\n") && t.trim().includes("\n")) { this.pasteText(ta, t, plain); return; }
-      replaceRange(ta, ta.selectionStart, ta.selectionEnd, plain ? t.replace(/\s+/g, " ").trim() : inlinePasteText(cd));
+      let t = cd.getData("text/plain") || "";
+      if (t.includes("\n") && t.trim().includes("\n")) { t = await fix(t); this.pasteText(ta, t, plain); return; }
+      let one = plain ? t.replace(/\s+/g, " ").trim() : inlinePasteText(cd);
+      one = await fix(one);
+      replaceRange(ta, ta.selectionStart, ta.selectionEnd, one);
       return;
     }
+    text = await fix(text);
     this.pasteItems(text);
   }
   pasteItems(text) {
@@ -7687,6 +7708,35 @@ function markFix(root) {
   root.querySelectorAll(".needfix").forEach(el => el.classList.remove("needfix"));
   if (!lines.size) return;
   root.querySelectorAll("[data-ln]").forEach(el => { if (lines.has(+el.dataset.ln) && !(el.parentElement && el.parentElement.closest(".needfix"))) el.classList.add("needfix"); });
+}
+
+/* ---------- 貼り付けのときのラベルの振り替え ---------- */
+var relabelAsked = false;
+// 貼る文字の中の {lbl:X} が原稿にもうあるとき、「振り替えますか？」と聞く。振り替えるなら新しいランダムのラベルにし、
+// 貼る文字の中でそのラベルを指している {ref:X}・{rep:X} なども合わせて直す
+function relabelPaste(text) {
+  const has = new Set([...src.value.matchAll(/\{lbl:([^}\s]+)\}/g)].map(m => m[1]));
+  const dups = [...new Set([...String(text).matchAll(/\{lbl:([^}\s]+)\}/g)].map(m => m[1]))].filter(l => has.has(l));
+  if (!dups.length) return Promise.resolve(text);
+  relabelAsked = true;
+  return new Promise(res => {
+    $("relbl-body").textContent = `貼り付ける中に、原稿にすでにあるラベルが ${dups.length} 個あります（${dups.slice(0, 6).join("、")}${dups.length > 6 ? " ほか" : ""}）。新しいラベルに振り替えますか？（貼る中でそのラベルを参照している所も合わせて直します）`;
+    $("relbl-dlg").hidden = false; $("relbl-yes").focus();
+    const done = yes => {
+      $("relbl-dlg").hidden = true; $("relbl-yes").onclick = $("relbl-no").onclick = null; document.removeEventListener("keydown", onKey, true);
+      if (!yes) { res(text); return; }
+      const map = new Map(), used = new Set(has);
+      for (const l of dups) { let n; do { n = newExLabel(-1); } while (used.has(n)); used.add(n); map.set(l, n); }
+      let out = String(text).replace(/\{lbl:([^}\s]+)\}/g, (m, l) => map.has(l) ? `{lbl:${map.get(l)}}` : m);
+      out = out.replace(/\{(ref|refn|refwop|rep|repn|reptext(?:-\d+)?):([^}]*)\}/g, (m, k, arg) => `{${k}:` + arg.replace(/[^,~\s.]+(?=[.,~\s]|$)/g, (w, off) => { const prev = arg[off - 1]; return (off === 0 || prev === "," || prev === "~" || /\s/.test(prev)) && map.has(w) ? map.get(w) : w; }) + "}");
+      toast(`ラベル ${dups.length} 個を振り替えて貼りました`);
+      res(out);
+    };
+    const onKey = e => { if (e.key === "Escape") { e.preventDefault(); done(false); } else if (e.key === "Enter") { e.preventDefault(); done(true); } };
+    document.addEventListener("keydown", onKey, true);
+    $("relbl-yes").onclick = () => done(true);
+    $("relbl-no").onclick = () => done(false);
+  });
 }
 
 /* ---------- #auto の例文（a. b. を、入るなら2列・3列に） ---------- */
