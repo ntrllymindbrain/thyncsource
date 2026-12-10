@@ -728,6 +728,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 .paper .needfix { background: rgba(224, 36, 36, .16) !important; box-shadow: inset 3px 0 0 #d92b2b; outline: 1.5px solid rgba(217, 43, 43, .55); outline-offset: 1px; border-radius: 2px; }
 .ov-row.needfix { background: rgba(224, 36, 36, .14) !important; box-shadow: inset 4px 0 0 #d92b2b; }
 @media print { .paper .needfix { background: none !important; box-shadow: none !important; outline: none !important; } }
+.pg-docrow { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid var(--accent-soft); } }
 
 @media (max-width: 820px) {
@@ -751,7 +752,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.27</div>
+    <div class="ver">v2.28</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -909,6 +910,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
     <select id="pg-exscope" title="この文書の #settings の ex-scope に書き込みます"><option value="document">通し番号 (1)(2)(3)…</option><option value="section">節ごと・番号付き (2.1)(2.2)…</option><option value="section-plain">節ごと・番号なし (1)(2)…</option><option value="subsection">小節ごと・番号付き (2.1.1)…</option><option value="subsection-plain">小節ごと・番号なし (1)(2)…</option></select>
     <span class="pg-lab">その他</span>
     <div class="pg-checks"><label><input type="checkbox" id="pg-indent"> 段落の頭を1字下げる</label><label><input type="checkbox" id="pg-num"> ページ番号を付ける</label></div>
+    <div class="pg-docrow"><button type="button" id="pg-todoc" title="用紙・余白・文字の大きさ・行間を、いま書いている文書の #settings に書き込む（その文書だけに効く）">この文書に書き込む</button><button type="button" id="pg-fromdoc" title="文書の #settings にある用紙・余白などを外して、この画面で直せるようにする">文書の設定を外して直す</button></div>
     <p class="hint" id="pg-note">文書の #settings に page-size（A4 など）・margin（例：20 25）・font-size（pt）・line-height を書くと、その文書ではそちらが優先されます。PDFは「PDFに書き出す」→ 印刷画面の「PDFとして保存」で作れます（claude.ai上の試作では印刷できません）。</p>
   </div>
   <div class="pop" id="font-pop" hidden>
@@ -1160,16 +1162,18 @@ function compile(tree, opts) {
 function compileMany(docs, tree, opts) {
   const ranges = [];
   let html = "", warnings = [], heads = [], first = null, ex = 0, fn = 0;
+  const docSettings = [];
   docs.forEach((d, k) => {
     const r = compileOne({ children: [d], count: tree.count }, { ...opts, prefix: `d${k}-`, ranges });
     if (!first) first = r;
+    docSettings.push(r.settings || {});
     if (k) html += `<div class="docsep" aria-hidden="true"></div>`;
     html += r.html;
     warnings = warnings.concat(r.warnings.map(w => ({ ...w, msg: `［${r.title || "文書" + (k + 1)}］` + w.msg })));
     heads = heads.concat(r.heads);
     ex += r.stats.examples; fn += r.stats.footnotes;
   });
-  return { ...first, html, warnings, ranges, heads, stats: { nodes: tree.count || 0, examples: ex, footnotes: fn, docs: docs.length } };
+  return { ...first, html, warnings, ranges, heads, docSettings, stats: { nodes: tree.count || 0, examples: ex, footnotes: fn, docs: docs.length } };
 }
 // #terminate：その行から下（文書の順で後ろ全部）を出力しない。完了にした #terminate は効かない（下書きの中のものも）
 function cutAtTerminate(tree) {
@@ -2217,6 +2221,7 @@ function renderInner() {
   try { markFix(paper); } catch (_) {}
   try { applyAutoEx(paper); } catch (_) {}
   lastDocSettings = res.settings || {};
+  lastDocSettingsList = res.docSettings || [res.settings || {}];
   mountEditors();
   if (src._paint) src._paint();
   if (zoom && document.activeElement !== zsrc) { zsrc.value = zoomSegment().text; if (zsrc._paint) zsrc._paint(); }
@@ -6997,7 +7002,7 @@ let pageCfg = { ...DEFAULT_PAGE };
 try { pageCfg = Object.assign(pageCfg, JSON.parse(store.get("thync.page") || "{}")); } catch (e) {}
 let userPresets = [];
 try { userPresets = JSON.parse(store.get("thync.pagepresets") || "[]"); } catch (e) {}
-var lastPaperHTML = "", lastDocSettings = {};
+var lastPaperHTML = "", lastDocSettings = {}, lastDocSettingsList = [], pageDocPick = null;
 
 function docPageOverrides(s) {
   const o = {};
@@ -7008,7 +7013,9 @@ function docPageOverrides(s) {
   if (s["line-height"] && !isNaN(parseFloat(s["line-height"]))) o.lh = parseFloat(s["line-height"]);
   return o;
 }
-const effectivePage = () => ({ ...pageCfg, ...docPageOverrides(lastDocSettings) });
+// ページの設定：画面の「ページ設定」に、文書の #settings（用紙・余白など）を重ねる。
+// ふだんは表示の先頭の文書の設定。［Publish］で1つの文書を印刷するときは、その文書の設定（pageDocPick）
+const effectivePage = () => ({ ...pageCfg, ...docPageOverrides(pageDocPick != null && lastDocSettingsList[pageDocPick] ? lastDocSettingsList[pageDocPick] : lastDocSettings) });
 function pageCSS(c) {
   return `@page { size: ${PAPER_SIZES[c.size] || PAPER_SIZES.A4}; margin: ${c.mt}mm ${c.mr}mm ${c.mb}mm ${c.ml}mm;` +
     (c.num ? ` @bottom-center { content: counter(page); }` : "") + ` @footnote { border-top: 0.5pt solid #999; padding-top: 3pt; margin-top: 8pt; } }
@@ -7366,6 +7373,41 @@ $("pg-exscope").addEventListener("change", () => {
   docSettingSet(d, "ex-scope", v);
   const t = (src.value.split("\n")[d] || "").replace(/^\s*[-•]\s*/, "").replace(/(^|\s)#\S+/g, "").trim().slice(0, 24);
   toast(`文書「${t}」の #settings に「ex-scope: ${v}」を書きました`);
+});
+// 「この文書に書き込む」：この画面の用紙・余白・文字・行間を、いまの文書の #settings へ。以後その文書だけはこの設定で割り付ける
+function docSettingDel(d, keys) {
+  const L = src.value.split("\n"), di = indentOf(L[d] || "");
+  let setAt = -1;
+  for (let i = d + 1; i < L.length; i++) { if (!L[i].trim()) continue; const ind = indentOf(L[i]); if (ind <= di) break; if (ind === di + 2 && /^\s*[-•]\s+#settings\s*$/.test(L[i])) { setAt = i; break; } }
+  if (setAt < 0) return 0;
+  let n = 0;
+  for (let k = setAt + 1; k < L.length; k++) {
+    if (!L[k].trim()) continue; if (indentOf(L[k]) <= di + 2) break;
+    if (indentOf(L[k]) === di + 4 && keys.some(key => new RegExp("^\\s*[-•]\\s+" + key + "\\s*[:：]").test(L[k]))) { L.splice(k, 1); k--; n++; }
+  }
+  if (n) { src.value = L.join("\n"); src.dispatchEvent(new Event("input")); try { lpRefresh(); } catch (_) {} }
+  return n;
+}
+const PAGE_KEYS = ["page-size", "margin", "margin-top", "margin-bottom", "margin-left", "margin-right", "font-size", "line-height"];
+$("pg-todoc").addEventListener("click", () => {
+  const d = currentDocLine(), c = pageCfg;
+  docSettingDel(d, ["margin-top", "margin-bottom", "margin-left", "margin-right"]);
+  docSettingSet(d, "page-size", c.size);
+  docSettingSet(d, "margin", `${c.mt} ${c.mr} ${c.mb} ${c.ml}`);
+  docSettingSet(d, "font-size", String(c.fs));
+  docSettingSet(d, "line-height", String(c.lh));
+  const t = (src.value.split("\n")[d] || "").replace(/^\s*[-•]\s*/, "").replace(/(^|\s)#\S+/g, "").trim().slice(0, 24);
+  toast(`文書「${t}」の #settings に、用紙 ${c.size}・余白 ${c.mt} ${c.mr} ${c.mb} ${c.ml}・文字 ${c.fs}pt・行間 ${c.lh} を書きました（上・右・下・左の順）`);
+  setTimeout(() => { try { fillPagePop(); } catch (_) {} }, 400);
+});
+$("pg-fromdoc").addEventListener("click", () => {
+  const d = currentDocLine();
+  // 文書の設定を、この画面の値として引き継いでから外す
+  const o = docPageOverrides(lastDocSettings || {});
+  if (Object.keys(o).length) { pageCfg = { ...pageCfg, ...o }; store.set("thync.page", JSON.stringify(pageCfg)); }
+  const n = docSettingDel(d, PAGE_KEYS);
+  toast(n ? `文書の #settings から用紙・余白などの ${n} 行を外しました。この画面で直して、また「この文書に書き込む」で戻せます` : "この文書の #settings には、用紙・余白などの設定はありません");
+  setTimeout(() => { try { fillPagePop(); schedulePages(100); } catch (_) {} }, 400);
 });
 function readPagePop() {
   pageCfg = { size: $("pg-size").value, mt: +$("pg-mt").value || 0, mb: +$("pg-mb").value || 0, ml: +$("pg-ml").value || 0, mr: +$("pg-mr").value || 0,
@@ -8164,7 +8206,9 @@ async function pubStart(bar) {
   const line = +bar.dataset.docline, idx = bar.dataset.h1 !== undefined ? +bar.dataset.h1 : -1;
   if (viewMode !== "page") { viewMode = "page"; store.set("thync.view", viewMode); applyViewMode(); }
   clearTimeout(pagesTimer);
-  await renderPages();
+  // その文書の #settings（用紙・余白・文字・行間）で割り付ける
+  { const k = docLineRanges.findIndex(([a]) => a === line); pageDocPick = k >= 0 ? k : null; }
+  await renderPages(pageDocPick != null);
   const host = $("pages"), h = pubFindH1(host, line, idx);
   if (!h) { toast("この文書がページ表示に見つかりません（ズームしているときは外してください）"); return; }
   const title = pubTitleOf(h), name = pubSafeName(title);
@@ -8179,6 +8223,7 @@ async function pubStart(bar) {
   try { window.print(); } catch (e) { toast("このページからは印刷できません"); }
   units.forEach(u => u.el.classList.remove("pdf-skip"));
   document.title = oldTitle;
+  if (pageDocPick != null) { pageDocPick = null; renderPages(true); }
   pubAsk(name);
 }
 // #sec の［Publish］：その節だけを割り付け直して印刷し、終わったら全体に戻す
