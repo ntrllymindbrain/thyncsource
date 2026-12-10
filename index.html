@@ -756,7 +756,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.30</div>
+    <div class="ver">v2.31</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1432,7 +1432,8 @@ function compileOne(tree, opts) {
       const src = blank(wa[i]).replace(/_(?!\{)/g, " ");
       // 語の頭の開きかっこ（[ { ( と、[_{NP} のような下付きの印。[[ や [{ のように重なってもよい）は、
       // グロスとのそろえから外す：かっこの後ろの語の頭とグロスの頭を左でそろえる
-      let open = "", m;
+      // 判定の記号（?* や ??? など）も同じく飛ばす：?*[zibun-no なら zibun の頭とグロスの頭をそろえる
+      let open = (src.match(/^[?*#%✓✗√]+(?=\S)/) || [""])[0], m;
       while ((m = src.slice(open.length).match(/^(?:\[|\(|\{(?![\w-]+:)(?!\})(?!$))(?:_\{[^{}]*\})?/)) && m[0]) open += m[0];
       if (open.length >= src.length) open = "";
       const gl = blank(wb[i]).replace(/_(?!\{)/g, " ").replace(/\b(?:\d*[A-Z]{2,}[A-Z0-9]*|\d+[A-Z]+[A-Z0-9]*)\b/g, m => `{sc:${m.toLowerCase()}}`);
@@ -7070,6 +7071,7 @@ ${c.indent ? "" : ".paper.paged p { text-indent: 0; }"}
 .paper.paged .ex-line { display: block; position: relative; padding-left: var(--jw, 0px); }
 .paper.paged .ex-items { break-inside: avoid; }
 .paper.paged .ex-items.ex-flow > .ex-item:not(.ex-wide) { flex: none; }
+.paper.paged .ex-items.ex-flow > .ex-item.has-hfill { flex: 1 1 auto; }
 .paper.paged .ex-line > .judg { position: absolute; left: var(--jw, 0px); top: 0; width: 0; }
 .paper.paged .pagebreak { break-before: page; height: 0; margin: 0; border: 0; }
 .paper.paged .pagebreak span, .paper.paged .pnstart span { display: none; }
