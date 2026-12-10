@@ -225,6 +225,9 @@ textarea {
 .gl-pre { }
 .gl-words { display: flex; flex-wrap: wrap; column-gap: 0; }
 .gl-w > span { padding-right: 1em; }
+/* 横並び（#flow）の中のグロスは、語と語の間を詰める（読める範囲で） */
+.ex-items.ex-flow .gl-w > span { padding-right: .55em; }
+.ex-items.ex-flow .gl-w:last-child > span { padding-right: 0; }
 .gl-w { display: inline-flex; flex-direction: column; }
 .gl-src { }
 .gl-pad { visibility: hidden; user-select: none; }
@@ -744,7 +747,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.25</div>
+    <div class="ver">v2.26</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -2011,7 +2014,8 @@ function compileOne(tree, opts) {
     else if (b.layout) {
       // 横並び：グロス付きの項目と i. ii. を持つ項目は、横に並べると読めないので1行ぶん全部を使う
       const its = b.items.map((it, k) => {
-        const wide = !!(it.gloss || it.subitems || (it.lines && it.lines.length > 1));
+        // #flow ではグロス付きの項目も横に並べる（入らなければ自然に次の行へ）。#cols などでは1行全部を使う
+        const wide = !!((it.gloss && b.layout.kind !== "flow") || it.subitems || (it.lines && it.lines.length > 1));
         let h = lineHTML(it, it.letter, ctx);
         if (wide) h = h.replace(/^<div class="ex-item/, '<div class="ex-item ex-wide');
         return h + (it.brk && k < b.items.length - 1 ? `<span class="ex-brk" aria-hidden="true"></span>` : "");
