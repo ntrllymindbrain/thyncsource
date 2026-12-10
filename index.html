@@ -744,7 +744,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.24</div>
+    <div class="ver">v2.25</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -942,7 +942,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <p style="font-size:12px;color:var(--muted)">自分用のショートカット（このブラウザだけに保存）は、右端のショートカットのアイコン →「＋ 自分用を追加」で登録できます。</p>
       <h4>覚え書き：ふりがな</h4><table><tr><td><kbd>{rubi:漢字}{かんじ}</kbd></td><td>漢字の上に「かんじ」（まとめて振る）。{rubi:漢字|かんじ} とも書ける</td></tr><tr><td><kbd>{rubi:東京|とう きょう}</kbd></td><td>読みを空白か「・」で字の数だけ区切ると、1字ずつ振る（行の折り返しでも字と読みが離れない）。1字に3字以上の読みがあるときは、字の間が空かないよう熟語としてまとめて振る</td></tr><tr><td><kbd>⌘+⌥+Shift+Y</kbd></td><td>選んだ文字を {rubi:…}{} で囲み、読みの所にカーソル（何も選んでいなければ漢字の所に）</td></tr></table>
       <h4>覚え書き：文書をそこで終える・外す</h4><table><tr><td><kbd>#doc #null</kbd></td><td>その文書を丸ごと表示・PDFから外す（ほかの文書に集中したいとき）。完了にするか #null を消すと戻る</td></tr><tr><td><kbd>#terminate</kbd></td><td>このbulletから下（文書の後ろ全部）を表示・PDFに出さない。そのbulletを完了（⌘Return）にすると効かなくなる</td></tr></table>
-      <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む（#flow #evenly なら必ず均等幅）／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#doc1〜#doc99</kbd></td><td>#doc の代わり（または #doc と並べて）に付けると、表示でその文書を前に出す（番号の小さい順。番号のない #doc はその後ろに原稿の順で）</td></tr><tr><td><kbd>#sec1〜#sec99</kbd></td><td>#sec の代わり（または #sec と並べて）に付けると、文書の中でその節を前に出す（同じ段の節どうしで番号の小さい順。前書きの段落は動かさない。節番号も並べ替えた順）</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
+      <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む（#flow #evenly なら必ず均等幅）／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#ex{A}</kbd></td><td>番号 (1) や a. の代わりに { } の中の文字列をそのまま使う（番号は数えない。参照もその文字列で出る）</td></tr><tr><td><kbd>#doc1〜#doc99</kbd></td><td>#doc の代わり（または #doc と並べて）に付けると、表示でその文書を前に出す（番号の小さい順。番号のない #doc はその後ろに原稿の順で）</td></tr><tr><td><kbd>#sec1〜#sec99</kbd></td><td>#sec の代わり（または #sec と並べて）に付けると、文書の中でその節を前に出す（同じ段の節どうしで番号の小さい順。前書きの段落は動かさない。節番号も並べ替えた順）</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
       <h4>覚え書き：日付（Workflowyの日付タグ）</h4><table><tr><td><kbd>12/26 ・ 2026-12-26 ・ 12月26日</kbd></td><td>打つとすぐ下に候補が出る。Tab（か候補を押す）でWorkflowyと同じ日付タグに（Workflowyで開くと日付として働く）。Esc でそのまま</td></tr><tr><td><kbd>today ・ tomorrow ・ fri ・ this fri ・ next tue ・ last mon</kbd></td><td>曜日だけならこれから来るその曜日、this は今週、next は来週、last は先週（週は月曜から）</td></tr><tr><td><kbd>今日 ・ 明日 ・ 昨日 ・ 来週火曜 ・ 今週の金曜日</kbd></td><td>日本語でも同じ</td></tr></table>
       <h4>覚え書き：脚注</h4><table><tr><td><kbd>- 本文の文。<br>&nbsp;&nbsp;- 脚注の中身 #fn</kbd></td><td>子のbulletに #fn を付けると脚注になり、親の文の末尾に番号が付く（例文の行の子でも同じ）</td></tr><tr><td><kbd>#fnmark（#footnotemark）</kbd></td><td>文の好きな位置に番号だけを置く（例文の中でも）。中身は書かない</td></tr><tr><td><kbd>#fntext（#footnotetext）</kbd></td><td>そのbulletの中身が、まだ中身のない #fnmark の脚注になる（前から順に1つずつ対応。本文には出ない）。置き場所はどこでもよい</td></tr><tr><td><kbd>#acknowledgmentsfn</kbd></td><td>謝辞を「*」の脚注にする（タイトルに付く）</td></tr></table>
       <h4>覚え書き：[J-1] のような通し番号（仮説・一般化など）</h4><table><tr><td><kbd>#HBJ-</kbd></td><td>[J-1]、[J-2]… と角かっこで通し番号（B = bracket）</td></tr><tr><td><kbd>#HPJ-</kbd></td><td>(J-1)、(J-2)… と丸かっこで（P = parenthesis）</td></tr><tr><td><kbd>#HJ-</kbd></td><td>J-1、J-2… とかっこなしで</td></tr><tr><td><kbd>#HB</kbd></td><td>接頭辞なし：[1]、[2]…</td></tr><tr><td><kbd>#HBBJ- ／ #HPBJ-</kbd></td><td>かっこの印の後ろにもう1つ B を足すと、番号を太字で：<b>[J-1]</b>、<b>(J-1)</b>（数は #HBJ- と通しで数える）</td></tr><tr><td><kbd>#HBG- {lbl:x}</kbd></td><td>「J-」の部分は英数字＋「-」なら何でもよく、接頭辞ごとに別々に 1, 2, 3… と数える。{lbl:x} を付ければ {ref:x} で [G-1]、{refn:x} で G-1 と参照できる</td></tr></table>
@@ -1200,6 +1200,9 @@ function compileOne(tree, opts) {
     // #HBJ- など。かっこの印（B=[ ]・P=( )）の後ろにもう1つ B があれば番号を太字に（#HBBJ- → [J-1] を太字）
     const hm = t.match(/(?:^|\s)#H([BP]?)(B?)((?:[A-Za-z0-9]+-)?)(?=\s|$)/);
     const hyp = hm ? { style: hm[1] || "", bold: !!hm[2], prefix: hm[3] || "" } : null;
+    // #ex{A}：番号や a. b. の代わりに、{ } の中の文字列をそのまま使う
+    let exMark = null;
+    t = t.replace(/(^|\s)#ex\{([^{}]*)\}/i, (m, pre, mk) => { exMark = mk.trim(); return pre + "#ex "; });
     t = t.replace(/(^|\s)#hfill(?=\s|$)/gi, (m, pre) => { tags.add("hfill"); return pre + "\uE000 "; });
     // 脚注の印だけ（#fnmark・#footnotemark）：その場所に脚注番号。中身は後ろの #fntext から（LaTeX の \footnotemark／\footnotetext）
     { let k = 0; const nums = fnMarkNums.get(node) || []; t = t.replace(/(^|\s)#(?:fnmark|footnotemark)(?=\s|$)/gi, (m, pre) => pre.replace(/\s$/, "") + `\uE005${nums[k++] || 0}\uE006`); }
@@ -1214,7 +1217,7 @@ function compileOne(tree, opts) {
     t = t.replace(/[ \t　]{2,}/g, " ").trim();
     if ([...tags].some(x => /^doc\d{1,2}$/.test(x))) tags.add("doc");
     if ([...tags].some(x => /^sec\d{1,2}$/.test(x))) tags.add("sec");
-    const r = { tags, labels, text: t, hyp, line: node.line };
+    const r = { tags, labels, text: t, hyp, line: node.line, exMark };
     if (tags.has("fntext") || tags.has("footnotetext")) { r.fntext = true; tags.add("fn"); }  // 本文には出さない（脚注の中身だけ）
     cache.set(node, r);
     return r;
@@ -1452,27 +1455,34 @@ function compileOne(tree, opts) {
         item.lines = (sj.text ? [{ text: sj.text, line: k.line, br: ki.tags.has("br") || ki.tags.has("p"), fns: [] }] : []).concat(pl.lines);
         if (!sj.text) item.judg = pl.judg;
       }
-      if (subEx.length && path.length < 2) item.subitems = subEx.map((s, j) => buildItem(s, num, [...path, ROMAN[j] || String(j + 1)], id));
+      if (subEx.length && path.length < 2) item.subitems = (ps => subEx.map((s, j) => buildItem(s, num, [...path, ps[j]], id)))(seqPaths(subEx, ROMAN));
       else if (subEx.length) warn(`例文${where}の下位例文は2段までです。それより深い行は表示していません。`);
     }
     item.fns = fnKids.map(addFn);
     item.label = ki.labels[0] || null;
     item.line = k.line;
+    item.mark = ki.exMark != null && ki.exMark !== "" ? ki.exMark : null;
     item.path = path;
     item.brk = ki.tags.has("br"); // 横並び（#flow・#cols）のとき、この項目の後ろで改行
     return item;
   }
 
+  // 子の #ex の記号：#ex{x} があればそれ（参照では後ろの「.」「)」などを除く）、なければ a. b. … を順に
+  const markKey = m => String(m).replace(/^[(\[（［]+/, "").replace(/[.)\]:：）］。]+$/, "") || m;
+  const seqPaths = (nodes, seq, start = 0) => { let k = start; return nodes.map(n => { const mk = info(n).exMark; if (mk) return markKey(mk); const v = seq[k] || String(k + 1); k++; return v; }); };
+  const litIds = new Set();
   function buildEx(c, inf, numOverride) {
-    if (!numOverride) { exCount++; exTotal++; }
-    const num = numOverride || exNumStr(exCount);
+    const lit = !numOverride && inf.exMark != null && inf.exMark !== "";
+    if (!numOverride && !lit) { exCount++; exTotal++; }
+    const num = numOverride || (lit ? inf.exMark : exNumStr(exCount));
     const id = uid();
+    if (lit) litIds.add(id);
     exPaths.set(id, new Set());
     if (!inf.hyp) inf.labels.forEach(l => defLabel(l, { kind: "ex", num, sub: [], id }, inf.line));
     const kids = c.children.filter(visible);
     const fnKids = kids.filter(x => info(x).tags.has("fn"));
     const content = kids.filter(x => !info(x).tags.has("fn"));
-    const ex = { type: "ex", num, id, header: "", items: [], single: null, label: inf.labels[0] || null };
+    const ex = { type: "ex", num, id, header: "", items: [], single: null, label: inf.labels[0] || null, lit };
     const exRef = { num, sub: [], id };
     if (inf.tags.has("gl") && content.some(x => info(x).tags.has("ex")) && content.some(x => !info(x).tags.has("ex"))) {
       // #ex #gl の子に #ex があるとき：#ex の付いていない子がこの例文のグロス（a.）、#ex の子は b. c. …
@@ -1480,7 +1490,7 @@ function compileOne(tree, opts) {
       ex.header = hypify(c, inf, inf.text, exRef);
       exPaths.get(id).add(LETTERS[0]);
       ex.items = [{ letter: LETTERS[0], gloss: glossFrom(rest, `(${num}${LETTERS[0]})`), fns: [], label: null, line: rest[0].line, path: [LETTERS[0]] },
-        ...subs.map((k, i) => buildItem(k, num, [LETTERS[i + 1] || String(i + 2)], id))];
+        ...(ps => subs.map((k, i) => buildItem(k, num, [ps[i]], id)))(seqPaths(subs, LETTERS, 1))];
     }
     else if (inf.tags.has("gl")) { ex.header = hypify(c, inf, inf.text, exRef); ex.single = { gloss: glossFrom(content.filter(x => !info(x).tags.has("ex")), `(${num})`) }; }
     else if (!content.length) { ex.single = splitJudg(inf.text); ex.single.text = hypify(c, inf, ex.single.text, exRef); }
@@ -1489,7 +1499,7 @@ function compileOne(tree, opts) {
       const subs = content.filter(x => info(x).tags.has("ex")), rest = content.filter(x => !info(x).tags.has("ex"));
       ex.header = hypify(c, inf, inf.text, exRef);
       if (rest.length) { const pl = exLines(rest, exRef, false); ex.headLines = (ex.header ? [{ text: ex.header, line: c.line, br: inf.tags.has("br"), fns: [] }] : []).concat(pl.lines); }
-      ex.items = subs.map((k, i) => buildItem(k, num, [LETTERS[i] || String(i + 1)], id));
+      ex.items = (ps => subs.map((k, i) => buildItem(k, num, [ps[i]], id)))(seqPaths(subs, LETTERS));
     }
     else if (content.length === 1 && info(content[0]).tags.has("gl")) {
       const k = content[0], ki = info(k);
@@ -1759,6 +1769,7 @@ function compileOne(tree, opts) {
     if (r.kind === "hyp") return esc(bare ? r.bare : r.shown);
     if (r.kind === "fig") return esc(figName(r.num));
     const n = r.num + subStr(r.sub) + extra;
+    if (litIds.has(r.id)) return esc(n); // #ex{A} の例文は、書いた文字列のまま（かっこを付けない）
     return esc(bare ? n : fmt(n));
   };
   function refHTML(arg, bare) {
@@ -1963,7 +1974,7 @@ function compileOne(tree, opts) {
     let L = "";
     if (isItem) {
       const ref = x.label || (ctx.label ? ctx.label + "." + x.path.join(".") : "");
-      L = `<button type="button" class="ex-letter" data-exline="${ctx.line}" data-path="${esc(x.path.join("."))}" data-ref="${esc(ref)}" title="クリックで参照を入れる／コピーする">${esc(letter)}.</button>`;
+      L = `<button type="button" class="ex-letter" data-exline="${ctx.line}" data-path="${esc(x.path.join("."))}" data-ref="${esc(ref)}" title="クリックで参照を入れる／コピーする">${x.mark != null ? esc(x.mark) : esc(letter) + "."}</button>`;
     }
     const idAttr = isItem && !ctx.rep ? ` id="${ctx.id}-${esc(x.path.join(""))}"` : "";
     const cls = isItem ? "ex-item" : "ex-line";
@@ -2028,7 +2039,7 @@ function compileOne(tree, opts) {
     }
     else body += b.items.map(it => lineHTML(it, it.letter, ctx)).join("");
     if (!b.header && b.fns && b.fns.length) body += fnHTML(b.fns);
-    const num = `<button type="button" class="ex-num"${lnAttr(b.min)} data-exline="${b.min}" data-path="" data-ref="${esc(b.label || "")}" title="クリックで参照を入れる／コピーする">${esc(fmt(b.num))}</button>`;
+    const num = `<button type="button" class="ex-num"${lnAttr(b.min)} data-exline="${b.min}" data-path="" data-ref="${esc(b.label || "")}" title="クリックで参照を入れる／コピーする">${esc(b.lit ? b.num : fmt(b.num))}</button>`;
     // 1行だけで判定記号のない例文は、判定記号の欄を空けずに左端から（見出しの行と同じ位置）
     const jw = ctx.jw > 0 ? ` style="--jw:${ctx.jw.toFixed(3)}em"` : "";
     return `<div class="ex"${isRep ? "" : ` id="${b.id}"`}${attr}${jw}>${num}<div class="ex-body">${body}</div></div>`;
