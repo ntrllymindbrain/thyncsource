@@ -756,7 +756,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.31</div>
+    <div class="ver">v2.32</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -846,6 +846,13 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
    </div>
   </main>
   <div class="wf-busy" id="wf-busy" hidden role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="wf-busy-text">保存しています…</span><span class="wf-busy-sec" id="wf-busy-sec"></span><button type="button" class="wf-log-copy wf-busy-log" title="Workflowyとのやりとりの記録をコピー（キーや本文は入りません）">記録をコピー</button></div>
+  <div class="dialog-back" id="ask-dlg" hidden>
+    <div class="dialog" role="dialog" aria-labelledby="ask-title">
+      <h3 id="ask-title"></h3>
+      <p class="hint" id="ask-body"></p>
+      <div class="wf-acts end"><button type="button" id="ask-no"></button><button type="button" id="ask-yes" class="primary"></button></div>
+    </div>
+  </div>
   <div class="dialog-back" id="relbl-dlg" hidden>
     <div class="dialog" role="dialog" aria-labelledby="relbl-title">
       <h3 id="relbl-title">ラベルを振り替えますか？</h3>
@@ -3951,6 +3958,12 @@ class OutlineView {
     };
     if (!text) {
       let t = cd.getData("text/plain") || "";
+      // PDFなどから写した文章で、(1) や a. の例文がある：#ex {lbl:…} と {ref:…} に変えて取り込むか聞く
+      if (!plain && t.trim().includes("\n") && pdfLooksLikeExamples(t)) {
+        const yes = await askChoice("例文を取り込みますか？", "貼り付ける文章に (1) や a. の例文があります。例文を #ex {lbl:…} に、地の文の「(1)」「(1b)」などを {ref:…} に変えて取り込みますか？", "変えて取り込む", "そのまま貼る");
+        if (this.active !== i0 && i0 >= 0 && this.items[i0]) this.edit(i0);
+        if (yes) { const out = pdfToSource(t); this.pasteItems(out.text); toast(`例文 ${out.ex} 個・参照 ${out.refs} か所に変えて取り込みました`); return; }
+      }
       if (t.includes("\n") && t.trim().includes("\n")) { t = await fix(t); this.pasteText(ta, t, plain); return; }
       let one = plain ? t.replace(/\s+/g, " ").trim() : inlinePasteText(cd);
       one = await fix(one);
@@ -7710,6 +7723,88 @@ function markFix(root) {
   root.querySelectorAll(".needfix").forEach(el => el.classList.remove("needfix"));
   if (!lines.size) return;
   root.querySelectorAll("[data-ln]").forEach(el => { if (lines.has(+el.dataset.ln) && !(el.parentElement && el.parentElement.closest(".needfix"))) el.classList.add("needfix"); });
+}
+
+/* ---------- PDFなどから写した文章の取り込み：(1) a. b. の例文を #ex に、地の文の (1)・(1b) を {ref:} に ---------- */
+// 小さな「はい／いいえ」の小窓
+function askChoice(title, body, yes, no) {
+  return new Promise(res => {
+    $("ask-title").textContent = title; $("ask-body").textContent = body; $("ask-yes").textContent = yes; $("ask-no").textContent = no;
+    $("ask-dlg").hidden = false; $("ask-yes").focus();
+    const done = v => { $("ask-dlg").hidden = true; $("ask-yes").onclick = $("ask-no").onclick = null; document.removeEventListener("keydown", onKey, true); res(v); };
+    const onKey = e => { if (e.key === "Escape") { e.preventDefault(); done(false); } else if (e.key === "Enter") { e.preventDefault(); done(true); } };
+    document.addEventListener("keydown", onKey, true);
+    $("ask-yes").onclick = () => done(true); $("ask-no").onclick = () => done(false);
+  });
+}
+const PDF_EXNUM = /^\s*[(（]\s*([0-9０-９]{1,3})\s*[)）]\s*(.*)$/;
+const PDF_ITEM = /^\s*([a-zａ-ｚ])\s*[.．)）]\s+(.*)$/;
+const z2h = t => t.replace(/[０-９ａ-ｚＡ-Ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+function pdfLooksLikeExamples(t) {
+  const L = t.replace(/\r\n?/g, "\n").split("\n");
+  return L.some(l => PDF_EXNUM.test(l)) && !L.some(l => /^\s*[-•]\s/.test(l));
+}
+function pdfToSource(t) {
+  const L = t.replace(/\r\n?/g, "\n").split("\n");
+  const used = new Set([...src.value.matchAll(/\{lbl:([^}\s]+)\}/g)].map(m => m[1]));
+  const newLbl = () => { let n; do { n = newExLabel(-1); } while (used.has(n)); used.add(n); return n; };
+  const blocks = []; // {kind:"p", lines:[…]} / {kind:"ex", num, lbl, head:[…], items:[{letter, lines:[…]}]}
+  let cur = null;
+  for (const raw of L) {
+    const l = raw.replace(/\s+$/, "");
+    if (!l.trim()) { cur = null; continue; }
+    const mx = l.match(PDF_EXNUM);
+    if (mx) {
+      cur = { kind: "ex", num: +z2h(mx[1]), lbl: newLbl(), head: [], items: [] }; blocks.push(cur);
+      const rest = mx[2].trim(), mi = rest.match(/^([a-zａ-ｚ])\s*[.．)）]\s+(.*)$/);
+      if (mi) cur.items.push({ letter: z2h(mi[1]), lines: [mi[2]] }); else if (rest) cur.head.push(rest);
+      continue;
+    }
+    if (cur && cur.kind === "ex") {
+      const mi = l.match(PDF_ITEM);
+      if (mi) { cur.items.push({ letter: z2h(mi[1]), lines: [mi[2].trim()] }); continue; }
+      // 例文の続きの行は、グロス（-NOM や ACC のような大文字の略号を含む）か訳（引用符で始まる）だけ。それ以外の行が来たら地の文に戻る
+      const glossy = /^\s*['‘“"]/.test(l) || /(^|[\s.=-])[A-Z]{2,}\d?(?=$|[\s.=-])/.test(l);
+      if (glossy && !/^\u3000/.test(raw)) { const tgt = cur.items.length ? cur.items[cur.items.length - 1].lines : cur.head; tgt.push(l.trim()); continue; }
+      cur = null;
+    }
+    if (!cur || cur.kind !== "p" || /^　/.test(raw)) { cur = { kind: "p", lines: [] }; blocks.push(cur); }
+    cur.lines.push(l.trim());
+  }
+  // 地の文の (1)・(1b)・(1a, b)・(1a-c) を {ref:} に（取り込んだ例文の番号だけ）
+  const byNum = new Map(blocks.filter(b => b.kind === "ex").map(b => [b.num, b.lbl]));
+  let refs = 0;
+  const refify = s => s.replace(/[(（]\s*([0-9０-９]{1,3})\s*([a-zａ-ｚ](?:\s*[-–~〜,、]\s*[a-zａ-ｚ])*)?\s*[)）]/g, (m, n, subs) => {
+    const lbl = byNum.get(+z2h(n)); if (!lbl) return m;
+    refs++;
+    if (!subs) return `{ref:${lbl}}`;
+    return z2h(subs).replace(/\s+/g, "").replace(/([a-z])|([-–~〜])|([,、])/g, (x, a, dash, comma) => a ? `{ref:${lbl}.${a}}` : dash ? "-" : ", ");
+  });
+  const joinLines = ls => ls.reduce((acc, x) => !acc ? x : (/[A-Za-z0-9,;:]$/.test(acc) && /^[A-Za-z0-9(]/.test(x) ? acc.replace(/-$/, "") + (/-$/.test(acc) ? "" : " ") + x : acc + x), "");
+  const sentences = p => p.split(/(?<=[。．！？])(?=\S)|(?<=[.?!])\s+(?=[A-Z(「“"])/).map(x => x.trim()).filter(Boolean);
+  const out = []; let ex = 0;
+  blocks.forEach((b, k) => {
+    if (b.kind === "p") {
+      const ss = sentences(refify(joinLines(b.lines)));
+      ss.forEach((x, i) => out.push("- " + x + (i === ss.length - 1 && k < blocks.length - 1 && blocks[k + 1].kind === "p" ? " #p" : "")));
+    } else {
+      ex++;
+      // 原文・グロス・訳の3行（訳が引用符で始まる）なら #gl を付けて3行に分ける
+      const isGl = ls => ls.length === 3 && /^['‘“"]/.test(ls[2]);
+      if (!b.items.length) {
+        if (isGl(b.head)) { out.push(`- #ex {lbl:${b.lbl}} #gl`); b.head.forEach(x => out.push("  - " + refify(x))); }
+        else { out.push(`- #ex {lbl:${b.lbl}}${b.head.length ? " " + refify(b.head[0]) : ""}`); b.head.slice(1).forEach(x => out.push("  - " + refify(x))); }
+      } else {
+        out.push(`- #ex {lbl:${b.lbl}}`);
+        if (b.head.length) out.push("  - " + refify(b.head.join(" ")));
+        b.items.forEach(it => {
+          if (isGl(it.lines)) { out.push("  - #ex #gl"); it.lines.forEach(x => out.push("    - " + refify(x))); }
+          else { out.push("  - #ex " + refify(it.lines[0])); it.lines.slice(1).forEach(x => out.push("    - " + refify(x))); }
+        });
+      }
+    }
+  });
+  return { text: out.join("\n"), ex, refs };
 }
 
 /* ---------- 貼り付けのときのラベルの振り替え ---------- */
