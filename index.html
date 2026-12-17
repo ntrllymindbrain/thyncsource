@@ -756,7 +756,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.34</div>
+    <div class="ver">v2.35</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -926,6 +926,8 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
     <label for="pg-lh">行間</label><input type="number" id="pg-lh" min="1" max="3" step="0.05">
     <label for="pg-exscope">例文番号</label>
     <select id="pg-exscope" title="この文書の #settings の ex-scope に書き込みます"><option value="document">通し番号 (1)(2)(3)…</option><option value="section">節ごと・番号付き (2.1)(2.2)…</option><option value="section-plain">節ごと・番号なし (1)(2)…</option><option value="subsection">小節ごと・番号付き (2.1.1)…</option><option value="subsection-plain">小節ごと・番号なし (1)(2)…</option></select>
+    <label for="pg-secref">節の参照</label>
+    <select id="pg-secref" title="{ref:} で節を参照したときの書き方。この文書の #settings の sec-ref に書き込みます"><option value="%n">1.4（番号だけ）</option><option value="§%n">§1.4</option><option value="%n節">1.4節</option><option value="第%n節">第1.4節</option><option value="Section %n">Section 1.4</option><option value="section %n">section 1.4</option><option value="Sec. %n">Sec. 1.4</option><option value="" id="pg-secref-own" hidden></option></select>
     <span class="pg-lab">その他</span>
     <div class="pg-checks"><label><input type="checkbox" id="pg-indent"> 段落の頭を1字下げる</label><label><input type="checkbox" id="pg-num"> ページ番号を付ける</label></div>
     <div class="pg-docrow"><button type="button" id="pg-todoc" title="用紙・余白・文字の大きさ・行間を、いま書いている文書の #settings に書き込む（その文書だけに効く）">この文書に書き込む</button><button type="button" id="pg-fromdoc" title="文書の #settings にある用紙・余白などを外して、この画面で直せるようにする">文書の設定を外して直す</button></div>
@@ -969,7 +971,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <p style="font-size:12px;color:var(--muted)">自分用のショートカット（このブラウザだけに保存）は、右端のショートカットのアイコン →「＋ 自分用を追加」で登録できます。</p>
       <h4>覚え書き：ふりがな</h4><table><tr><td><kbd>{rubi:漢字}{かんじ}</kbd></td><td>漢字の上に「かんじ」（まとめて振る）。{rubi:漢字|かんじ} とも書ける</td></tr><tr><td><kbd>{rubi:東京|とう きょう}</kbd></td><td>読みを空白か「・」で字の数だけ区切ると、1字ずつ振る（行の折り返しでも字と読みが離れない）。1字に3字以上の読みがあるときは、字の間が空かないよう熟語としてまとめて振る</td></tr><tr><td><kbd>⌘+⌥+Shift+Y</kbd></td><td>選んだ文字を {rubi:…}{} で囲み、読みの所にカーソル（何も選んでいなければ漢字の所に）</td></tr></table>
       <h4>覚え書き：文書をそこで終える・外す</h4><table><tr><td><kbd>#doc #null</kbd></td><td>その文書を丸ごと表示・PDFから外す（ほかの文書に集中したいとき）。完了にするか #null を消すと戻る</td></tr><tr><td><kbd>#terminate</kbd></td><td>このbulletから下（文書の後ろ全部）を表示・PDFに出さない。そのbulletを完了（⌘Return）にすると効かなくなる</td></tr></table>
-      <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む（#flow #evenly なら必ず均等幅）／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#ex{A}</kbd></td><td>番号 (1) や a. の代わりに { } の中の文字列をそのまま使う（番号は数えない。参照もその文字列で出る）</td></tr><tr><td><kbd>#doc1〜#doc99</kbd></td><td>#doc の代わり（または #doc と並べて）に付けると、表示でその文書を前に出す（番号の小さい順。番号のない #doc はその後ろに原稿の順で）</td></tr><tr><td><kbd>#sec1〜#sec99</kbd></td><td>#sec の代わり（または #sec と並べて）に付けると、文書の中でその節を前に出す（同じ段の節どうしで番号の小さい順。前書きの段落は動かさない。節番号も並べ替えた順）</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
+      <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む（#flow #evenly なら必ず均等幅）／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#ex{A}</kbd></td><td>番号 (1) や a. の代わりに { } の中の文字列をそのまま使う（番号は数えない。参照もその文字列で出る）</td></tr><tr><td><kbd>#doc1〜#doc99</kbd></td><td>#doc の代わり（または #doc と並べて）に付けると、表示でその文書を前に出す（番号の小さい順。番号のない #doc はその後ろに原稿の順で）</td></tr><tr><td><kbd>#sec1〜#sec99</kbd></td><td>#sec の代わり（または #sec と並べて）に付けると、文書の中でその節を前に出す（同じ段の節どうしで番号の小さい順。前書きの段落は動かさない。節番号も並べ替えた順）</td></tr><tr><td><kbd>sec-ref</kbd></td><td>{ref:} で節を参照したときの書き方。%n が節番号（1.4 など）、%t が見出し。例：sec-ref: §%n → §1.4 ／ %n節 → 1.4節 ／ Section %n → Section 1.4。既定は %n（番号だけ）。「ページ設定」の「節の参照」でも選べる</td></tr><tr><td><kbd>sec-ref-1 ／ sec-ref-2 …</kbd></td><td>その段の節だけ書き方を変える（1＝いちばん上の #sec）。例：sec-ref-1: 第%n章 と sec-ref: %n節 で「第2章」「2.3節」</td></tr><tr><td><kbd>sec-refs</kbd></td><td>{ref:a,b} や {ref:a~b} でまとめて参照したときの形。例：§§%n → §§1, 2 ／ §§1–3。書かなければ §→§§、Section→Sections、%n節→「1, 2節」のように自動で作る。{refn:x} はいつも番号だけ</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・sec-ref（§%n など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
       <h4>覚え書き：日付（Workflowyの日付タグ）</h4><table><tr><td><kbd>12/26 ・ 2026-12-26 ・ 12月26日</kbd></td><td>打つとすぐ下に候補が出る。Tab（か候補を押す）でWorkflowyと同じ日付タグに（Workflowyで開くと日付として働く）。Esc でそのまま</td></tr><tr><td><kbd>today ・ tomorrow ・ fri ・ this fri ・ next tue ・ last mon</kbd></td><td>曜日だけならこれから来るその曜日、this は今週、next は来週、last は先週（週は月曜から）</td></tr><tr><td><kbd>今日 ・ 明日 ・ 昨日 ・ 来週火曜 ・ 今週の金曜日</kbd></td><td>日本語でも同じ</td></tr></table>
       <h4>覚え書き：脚注</h4><table><tr><td><kbd>- 本文の文。<br>&nbsp;&nbsp;- 脚注の中身 #fn</kbd></td><td>子のbulletに #fn を付けると脚注になり、親の文の末尾に番号が付く（例文の行の子でも同じ）</td></tr><tr><td><kbd>#fnmark（#footnotemark）</kbd></td><td>文の好きな位置に番号だけを置く（例文の中でも）。中身は書かない</td></tr><tr><td><kbd>#fntext（#footnotetext）</kbd></td><td>そのbulletの中身が、まだ中身のない #fnmark の脚注になる（前から順に1つずつ対応。本文には出ない）。置き場所はどこでもよい</td></tr><tr><td><kbd>#acknowledgmentsfn</kbd></td><td>謝辞を「*」の脚注にする（タイトルに付く）</td></tr></table>
       <h4>覚え書き：[J-1] のような通し番号（仮説・一般化など）</h4><table><tr><td><kbd>#HBJ-</kbd></td><td>[J-1]、[J-2]… と角かっこで通し番号（B = bracket）</td></tr><tr><td><kbd>#HPJ-</kbd></td><td>(J-1)、(J-2)… と丸かっこで（P = parenthesis）</td></tr><tr><td><kbd>#HJ-</kbd></td><td>J-1、J-2… とかっこなしで</td></tr><tr><td><kbd>#HB</kbd></td><td>接頭辞なし：[1]、[2]…</td></tr><tr><td><kbd>#HBBJ- ／ #HPBJ-</kbd></td><td>かっこの印の後ろにもう1つ B を足すと、番号を太字で：<b>[J-1]</b>、<b>(J-1)</b>（数は #HBJ- と通しで数える）</td></tr><tr><td><kbd>#HBG- {lbl:x}</kbd></td><td>「J-」の部分は英数字＋「-」なら何でもよく、接頭辞ごとに別々に 1, 2, 3… と数える。{lbl:x} を付ければ {ref:x} で [G-1]、{refn:x} で G-1 と参照できる</td></tr></table>
@@ -1653,7 +1655,7 @@ function compileOne(tree, opts) {
         }
         const num = secCounters.slice(0, depth + 1).join(".");
         const b = { type: "h", level: depth + 1, num, text: inf.text, id: uid(), min: c.line, max: c.lastLine, end: subEnd(c) };
-        inf.labels.forEach(l => defLabel(l, { kind: "sec", display: num, id: b.id }, inf.line));
+        inf.labels.forEach(l => defLabel(l, { kind: "sec", display: num, level: depth + 1, title: String(inf.text || "").replace(/\{[a-z-]+:([^{}]*)\}(\{[^{}]*\})?/gi, "$1").replace(/<[^>]+>/g, "").replace(/(^|\s)#\S+/g, "$1").trim(), id: b.id }, inf.line));
         byId.set(b.id, b);
         blocks.push(b);
         secStack.push({ level: depth + 1, from: c.line, to: subEnd(c), id: b.id });
@@ -1798,8 +1800,22 @@ function compileOne(tree, opts) {
   const subStr = sub => (sub || []).length > 1 ? sub[0] + "-" + sub.slice(1).join("-") : (sub || []).join("");
   const bad = key => `<span class="xref bad" title="未定義：${esc(key)}">(??)</span>`;
   const link = (r, inner) => `<a class="xref${r.dup ? " dup" : ""}"${r.dup ? ` title="このラベルは何か所にもあります（上でいちばん近いものの番号を出しています）"` : ""} data-target="${r.sub && r.sub.length ? r.id + "-" + r.sub.join("") : r.id}">${inner}</a>`;
+  // 節の参照の書き方（#settings の sec-ref。sec-ref-1・sec-ref-2… でその段だけ変える。%n＝節番号、%t＝見出し）
+  // 2つ以上まとめて参照するとき（{ref:a,b}・{ref:a~b}）は sec-refs（なければ §→§§ など、決まった形から作る）
+  const secFmt = r => String(settings["sec-ref-" + (r.level || 1)] || settings["sec-ref"] || "%n");
+  const SEC_PLURAL = { "%n": "%n", "§%n": "§§%n", "§ %n": "§§ %n", "%n節": "%n節", "第%n節": "第%n節", "%n章": "%n章", "第%n章": "第%n章", "Section %n": "Sections %n", "section %n": "sections %n", "Sec. %n": "Secs. %n", "sec. %n": "secs. %n", "Chapter %n": "Chapters %n" };
+  const secPlural = f => (f === String(settings["sec-ref"] || "%n") && settings["sec-refs"]) || SEC_PLURAL[f] || null;
+  const secLabel = (r, bare) => esc(bare ? r.display : secFmt(r).replace(/%n/g, r.display).replace(/%t/g, r.title || ""));
+  // まとめた参照：同じ書き方の節だけなら「§§1, 2」「1, 2節」「Sections 1–3」のように1つにまとめる
+  const secGroup = (rs, sep, bare) => {
+    if (bare || !rs.every(r => r && r.kind === "sec")) return null;
+    const f = secFmt(rs[0]); if (!rs.every(r => secFmt(r) === f) || /%t/.test(f)) return null;
+    const pf = secPlural(f); if (!pf) return null;
+    const i = pf.indexOf("%n"); if (i < 0) return null;
+    return esc(pf.slice(0, i)) + rs.map(r => link(r, esc(r.display))).join(sep) + esc(pf.slice(i + 2));
+  };
   const label = (r, bare, extra = "") => {
-    if (r.kind === "sec") return esc(r.display);
+    if (r.kind === "sec") return secLabel(r, bare);
     if (r.kind === "hyp") return esc(bare ? r.bare : r.shown);
     if (r.kind === "fig") return esc(figName(r.num));
     const n = r.num + subStr(r.sub) + extra;
@@ -1813,10 +1829,12 @@ function compileOne(tree, opts) {
       if (!x || !y) return bad(arg);
       if (x.kind === "ex" && y.kind === "ex" && x.num === y.num && x.sub.length && y.sub.length)
         return link(x, label(x, bare, "–" + subStr(y.sub)));
+      const g = secGroup([x, y], "–", bare); if (g) return g;
       return link(x, label(x, bare)) + "–" + link(y, label(y, bare));
     }
     const keys = arg.split(",");
     const rs = keys.map(lookup);
+    if (rs.length > 1) { const g = secGroup(rs, ", ", bare); if (g) return g; }
     if (rs.length > 1 && rs.every(r => r && r.kind === "ex" && r.num === rs[0].num && r.sub.length)) {
       const n = rs[0].num + rs.map(r => subStr(r.sub)).join(", ");
       return link(rs[0], esc(bare ? n : fmt(n)));
@@ -7392,6 +7410,12 @@ function fillPagePop() {
   $("pg-size").value = c.size; $("pg-mt").value = c.mt; $("pg-mb").value = c.mb; $("pg-ml").value = c.ml; $("pg-mr").value = c.mr;
   $("pg-fs").value = c.fs; $("pg-lh").value = c.lh; $("pg-indent").checked = !!c.indent; $("pg-num").checked = !!c.num;
   try { $("pg-exscope").value = (docSettingGet(currentDocLine(), "ex-scope") || "document").toLowerCase(); if (!$("pg-exscope").value) $("pg-exscope").value = "document"; } catch (_) {}
+  try {
+    const v = docSettingGet(currentDocLine(), "sec-ref") || "%n", sel = $("pg-secref"), own = $("pg-secref-own");
+    const known = [...sel.options].some(op => op !== own && op.value === v);
+    own.hidden = known; own.value = known ? "" : v; own.textContent = known ? "" : `${v.replace(/%n/g, "1.4").replace(/%t/g, "見出し")}（#settings の書き方）`;
+    sel.value = v;
+  } catch (_) {}
   const ov = Object.keys(o);
   for (const [k, id] of [["size", "pg-size"], ["mt", "pg-mt"], ["mb", "pg-mb"], ["ml", "pg-ml"], ["mr", "pg-mr"], ["fs", "pg-fs"], ["lh", "pg-lh"]]) { $(id).disabled = ov.includes(k); $(id).title = ov.includes(k) ? "この文書の #settings で決まっています" : ""; }
 }
@@ -7442,6 +7466,12 @@ $("pg-exscope").addEventListener("change", () => {
   docSettingSet(d, "ex-scope", v);
   const t = (src.value.split("\n")[d] || "").replace(/^\s*[-•]\s*/, "").replace(/(^|\s)#\S+/g, "").trim().slice(0, 24);
   toast(`文書「${t}」の #settings に「ex-scope: ${v}」を書きました`);
+});
+$("pg-secref").addEventListener("change", () => {
+  const d = currentDocLine(), v = $("pg-secref").value; if (!v) return;
+  docSettingSet(d, "sec-ref", v);
+  const t = (src.value.split("\n")[d] || "").replace(/^\s*[-•]\s*/, "").replace(/(^|\s)#\S+/g, "").trim().slice(0, 24);
+  toast(`文書「${t}」の #settings に「sec-ref: ${v}」を書きました`);
 });
 // 「この文書に書き込む」：この画面の用紙・余白・文字・行間を、いまの文書の #settings へ。以後その文書だけはこの設定で割り付ける
 function docSettingDel(d, keys) {
