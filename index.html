@@ -530,20 +530,20 @@ textarea.ov-ta { display: block; width: 100%; min-height: 1.6em; border: none; b
 .pg-ind[hidden] { display: none; }
 .pg-ind-p { font-size: 13px; color: var(--ink); font-weight: 600; } .pg-ind-p:empty { display: none; }
 /* ページの余白を折りたたむ（Word の「余白を表示しない」）：上下の余白とページ間を詰める */
-#pages.pg-tight .pagedjs_pages { gap: 0; }
-#pages.pg-tight .pagedjs_page { box-shadow: none; border-bottom: 1px dashed #b9c1cc; height: auto !important; }
-#pages.pg-tight .pagedjs_sheet { height: auto !important; grid-template-rows: 0 auto 0 !important; }
-#pages.pg-tight .pagedjs_pagebox { height: auto !important; grid-template-rows: 0 auto 0 !important; padding: 12px 0; }
-#pages.pg-tight .pagedjs_margin-top, #pages.pg-tight .pagedjs_margin-bottom, #pages.pg-tight [class*="pagedjs_margin-top-"], #pages.pg-tight [class*="pagedjs_margin-bottom-"] { display: none !important; }
-#pages.pg-tight .pagedjs_bleed-top, #pages.pg-tight .pagedjs_bleed-bottom { display: none !important; }
-#pages { zoom: var(--paper-scale, 1); --ink: #1c2230; --muted: #5d6676; --rule: #d3d8df; --accent: #2d4f86; --accent-soft: #e3eaf5; --paper: #fff; color-scheme: light; }
-#pages .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 4px 0 48px; }
-#pages .pagedjs_page { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(20,30,50,.14), 0 8px 26px rgba(20,30,50,.10); }
+:is(#pages, #pages-stage).pg-tight .pagedjs_pages { gap: 0; }
+:is(#pages, #pages-stage).pg-tight .pagedjs_page { box-shadow: none; border-bottom: 1px dashed #b9c1cc; height: auto !important; }
+:is(#pages, #pages-stage).pg-tight .pagedjs_sheet { height: auto !important; grid-template-rows: 0 auto 0 !important; }
+:is(#pages, #pages-stage).pg-tight .pagedjs_pagebox { height: auto !important; grid-template-rows: 0 auto 0 !important; padding: 12px 0; }
+:is(#pages, #pages-stage).pg-tight .pagedjs_margin-top, :is(#pages, #pages-stage).pg-tight .pagedjs_margin-bottom, :is(#pages, #pages-stage).pg-tight [class*="pagedjs_margin-top-"], :is(#pages, #pages-stage).pg-tight [class*="pagedjs_margin-bottom-"] { display: none !important; }
+:is(#pages, #pages-stage).pg-tight .pagedjs_bleed-top, :is(#pages, #pages-stage).pg-tight .pagedjs_bleed-bottom { display: none !important; }
+:is(#pages, #pages-stage) { zoom: var(--paper-scale, 1); --ink: #1c2230; --muted: #5d6676; --rule: #d3d8df; --accent: #2d4f86; --accent-soft: #e3eaf5; --paper: #fff; color-scheme: light; }
+:is(#pages, #pages-stage) .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 4px 0 48px; }
+:is(#pages, #pages-stage) .pagedjs_page { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(20,30,50,.14), 0 8px 26px rgba(20,30,50,.10); }
 .paper.paged { max-width: none; margin: 0; padding: 0; box-shadow: none; background: transparent; border-radius: 0; zoom: 1; color: #111; }
-#pages .xref { color: inherit; }
+:is(#pages, #pages-stage) .xref { color: inherit; }
 @media print { [data-c] { background: none !important; } }
-#pages [data-b]:hover { box-shadow: none; }
-#pages .pagedjs_margin-content { font-family: var(--font-paper); font-size: 9pt; color: #444; }
+:is(#pages, #pages-stage) [data-b]:hover { box-shadow: none; }
+:is(#pages, #pages-stage) .pagedjs_margin-content { font-family: var(--font-paper); font-size: 9pt; color: #444; }
 @media print {
   header.bar, .pane-in, .viewbar, .out-hint, .crumbs, .clip-dock, .toast, .back-btn, .drawer, .pop, .find-pop, .keys-pop, .dialog-back, #paper, .sel-edit, .mpick { display: none !important; }
   .row-bottom, .hsplit { display: none !important; }
@@ -553,9 +553,9 @@ textarea.ov-ta { display: block; width: 100%; min-height: 1.6em; border: none; b
   .row-top { display: block !important; }
   html, body, .app, main { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; }
   .pane-out { padding: 0 !important; overflow: visible !important; }
-  #pages { zoom: 1 !important; }
-  #pages .pagedjs_pages { display: block !important; padding: 0 !important; gap: 0 !important; }
-  #pages .pagedjs_page { box-shadow: none !important; margin: 0 !important; }
+  :is(#pages, #pages-stage) { zoom: 1 !important; }
+  :is(#pages, #pages-stage) .pagedjs_pages { display: block !important; padding: 0 !important; gap: 0 !important; }
+  :is(#pages, #pages-stage) .pagedjs_page { box-shadow: none !important; margin: 0 !important; }
 }
 .ks-btn {
   position: fixed; z-index: 9; right: 0; top: 50%; transform: translateY(-50%); width: 26px; height: 34px; padding: 0;
@@ -591,13 +591,13 @@ textarea.ov-ta { display: block; width: 100%; min-height: 1.6em; border: none; b
 .pdf-range input { width: 6.5em; font: inherit; font-size: 12px; padding: 2px 6px; border: 1px solid var(--rule); border-right: none; border-radius: 6px 0 0 6px; background: var(--paper); color: var(--ink); font-variant-numeric: tabular-nums; }
 .pdf-range input.bad { border-color: var(--bad); color: var(--bad); }
 .pdf-range button { font-size: 12px; padding: 2px 9px; border-radius: 0 6px 6px 0; }
-@media print { #pages .pagedjs_page.pdf-skip { display: none !important; } }
+@media print { :is(#pages, #pages-stage) .pagedjs_page.pdf-skip { display: none !important; } }
 .pagebreak, .pnstart { margin: 1.2em 0; border-top: 1px dashed var(--rule); position: relative; height: 0; }
 .pnstart { border-top-style: dotted; }
 .pagebreak span, .pnstart span { position: absolute; right: 0; top: -.75em; font-family: var(--font-ui); font-size: 10.5px; color: var(--muted); background: var(--paper); padding: 0 6px; }
-#pages .pagedjs_page { position: relative; }
+:is(#pages, #pages-stage) .pagedjs_page { position: relative; }
 .pg-serial { position: absolute; right: 6px; bottom: 4px; font-family: var(--font-ui); font-size: 10px; color: #9aa3b2; opacity: .8; pointer-events: none; font-variant-numeric: tabular-nums; }
-#pages .pagedjs_page.pn-none .pagedjs_margin-bottom-center { visibility: hidden; }
+:is(#pages, #pages-stage) .pagedjs_page.pn-none .pagedjs_margin-bottom-center { visibility: hidden; }
 @media print { .pg-serial { display: none !important; } }
 .ph { font-weight: 600; margin: 1.4em 0 .6em; line-height: 1.5; }
 .ph-title { font-size: 1.3125em; text-align: center; margin: 0 0 1.4em; text-wrap: balance; }
@@ -756,7 +756,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.33</div>
+    <div class="ver">v2.34</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -7167,30 +7167,42 @@ async function renderPagesNow(token, force, only) {
     fnLists.forEach(x => x.remove());
   }
   const frag = document.createDocumentFragment(); frag.appendChild(work);
-  const ratio = pane.scrollHeight ? pane.scrollTop / pane.scrollHeight : 0;
-  if (lastPreviewer) { try { lastPreviewer.polisher.destroy(); } catch (e) {} }
-  host.innerHTML = "";
-  host.style.zoom = "1"; // 割り付けの計測中は拡大しない
+  // 割り付けは画面の外の「控え」で行い、できあがってから入れ替える（今のページを消さないので、表示の位置が飛ばない）
+  const old = document.getElementById("pages-stage"); if (old) old.remove();
+  const stage = document.createElement("div");
+  stage.id = "pages-stage"; stage.className = host.className;
+  stage.style.cssText = "position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none;zoom:1";
+  host.after(stage);
+  const prevPv = lastPreviewer;
   const pv = new PagedModule.Previewer();
   lastPreviewer = pv;
+  let swapped = false;
+  const swapIn = () => {
+    const box = scrollBoxOf(host) || pane, top = box.scrollTop;
+    host.replaceChildren(...stage.childNodes); stage.remove(); swapped = true;
+    if (prevPv && prevPv !== lastPreviewer) { try { prevPv.polisher.destroy(); } catch (e) {} }
+    box.scrollTop = top;
+  };
   try {
     // 割り付け直し用の写し。HTMLの文字列に戻して読み直すと、文の中の脚注（<span>）に入った例文の <div> で
     // <p> が切れ、例文が本文へこぼれる。だから DOM のまま写す
     const srcClone = work.cloneNode(true);
-    let flow = await pv.preview(frag, [{ "thyncsource-page.css": pageCSS(effectivePage()) }], host);
+    let flow = await pv.preview(frag, [{ "thyncsource-page.css": pageCSS(effectivePage()) }], stage);
     // 図が入りきらずに次のページへ送られ、前のページの下が大きく空いたとき：
     // 図を1つ後ろの段落の後ろへずらして割り付け直す（空いたところを本文で埋めるため）。1回だけ
-    const pushed = pushedFigures(host);
+    const pushed = pushedFigures(stage);
     if (pushed.length && token === pagesToken) {
       const w2 = srcClone;
       for (const id of pushed) { const f = w2.querySelector(`.fig[data-fig="${id}"]`); if (f && f.nextElementSibling && !f.nextElementSibling.classList.contains("fig")) f.nextElementSibling.after(f); }
       try { pv.polisher.destroy(); } catch (e) {}
-      host.innerHTML = "";
+      stage.innerHTML = "";
       const pv2 = new PagedModule.Previewer(); lastPreviewer = pv2;
       const fr2 = document.createDocumentFragment(); fr2.appendChild(w2);
-      flow = await pv2.preview(fr2, [{ "thyncsource-page.css": pageCSS(effectivePage()) }], host);
+      flow = await pv2.preview(fr2, [{ "thyncsource-page.css": pageCSS(effectivePage()) }], stage);
     }
-    floatFigures(host);
+    floatFigures(stage);
+    if (token !== pagesToken) { stage.remove(); try { lastPreviewer.polisher.destroy(); } catch (e) {} lastPreviewer = prevPv; return; }
+    swapIn();
     pagesKey = key;
     numberPages();
     try { decoratePub(host); } catch (_) {}
@@ -7200,10 +7212,8 @@ async function renderPagesNow(token, force, only) {
     updateInd(true);
   } catch (e) {
     $("page-count").textContent = "";
+    if (!swapped) stage.remove();
     host.innerHTML = `<div class="empty">ページに割り付けられませんでした（${esc(e.message || String(e))}）。</div>`;
-  } finally {
-    host.style.zoom = "";
-    if (ratio) pane.scrollTop = ratio * pane.scrollHeight;
   }
 }
 // ページの中の図を、そのページの上か下へ寄せる（ページの中で動かすだけなので、割り付けは変わらない）
