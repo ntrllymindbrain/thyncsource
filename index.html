@@ -761,7 +761,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.38</div>
+    <div class="ver">v2.39</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -3399,6 +3399,17 @@ class OutlineView {
       `<div class="ov-main"><div class="ov-text">${this.textHTML(i) || "​"}</div>` +
       `</div>${pubBarFor(it.text, abs)}<span class="ov-no" aria-hidden="true">${abs >= 0 ? bnOf(abs) || "" : ""}</span></div>`;
   }
+  // i 番のbulletを、画面の y の高さに戻す。下が足りなくて戻せないときは、欄の下に余白を足す
+  pinRow(i, y, box) {
+    if (!box) return;
+    const row = this.host.querySelector(`.ov-row[data-i="${i}"]`); if (!row) return;
+    this.host.style.paddingBottom = "";
+    const d = row.getBoundingClientRect().top - y;
+    if (Math.abs(d) < 1) return;
+    const need = box.scrollTop + d - (box.scrollHeight - box.clientHeight);
+    if (need > 0) this.host.style.paddingBottom = Math.ceil(need) + "px";
+    box.scrollTop += d;
+  }
   render() {
     const v = this.visible(), stack = this.opts.mirStack || [];
     let html = "";
@@ -4279,8 +4290,13 @@ class OutlineView {
       const key = this.key(i);
       if (collapsedKeys.has(key)) collapsedKeys.delete(key); else collapsedKeys.add(key);
       saveCollapsed();
-      const a = this.active; this.render(); if (a >= 0 && this.visible()[a]) this.edit(a);
+      // 開け閉めしたbulletが、画面の同じ高さにとどまるようにする
+      const box = scrollBoxOf(this.host) || scrollBox(this.host), y0 = row.getBoundingClientRect().top;
+      const a = this.active; this.render();
+      if (a >= 0 && this.visible()[a]) { const keep = box ? box.scrollTop : 0; this.edit(a); if (box) box.scrollTop = keep; }
       if (this.opts.onCollapse) this.opts.onCollapse();
+      this.pinRow(i, y0, box);
+      requestAnimationFrame(() => this.pinRow(i, y0, box));
       return;
     }
     if (e.target.closest(".ov-bul")) {
