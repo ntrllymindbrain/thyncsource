@@ -756,7 +756,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.35</div>
+    <div class="ver">v2.36</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1333,6 +1333,7 @@ function compileOne(tree, opts) {
   // ラベル
   const labels = new Map();
   const exPaths = new Map();
+  const doneLabels = new Set(); // 完了した例文のラベル（番号は振らない）
   // 同じラベルが何か所にもあるとき：完了したbullet（とその中）のものは数えない。参照は上でいちばん近いものを使い、赤く出す
   const labelDefs = new Map(), scan = labelScan();
   function defLabel(l, rec, line) {
@@ -1569,24 +1570,15 @@ function compileOne(tree, opts) {
     return ex;
   }
 
-  // 完了して隠したbulletの中の例文：表示には出さないが、例文番号はその分を取っておき、中のラベルも参照できるようにする
+  // 完了して隠したbulletの中の例文：表示に出さず、例文番号も取らない（後ろの例文の番号を詰める）。
+  // 中のラベルは「完了した例文」として覚えておき、参照されたら (完了) と出して警告する
   function ghostEx(n) {
     const inf = info(n);
     if (inf.tags.has("draft") || inf.tags.has("d") || inf.tags.has("fn")) return;
     if (inf.tags.has("ex") && !inf.hyp) {
-      exCount++; exTotal++;
-      const num = exNumStr(exCount), id = uid();
-      exPaths.set(id, new Set());
-      inf.labels.forEach(l => defLabel(l, { kind: "ex", num, sub: [], id, hidden: true }, inf.line));
-      n.children.filter(k => info(k).tags.has("ex")).forEach((k, i) => {
-        const L = LETTERS[i] || String(i + 1), ki = info(k);
-        exPaths.get(id).add(L);
-        ki.labels.forEach(l => defLabel(l, { kind: "ex", num, sub: [L], id, hidden: true }, ki.line));
-        k.children.filter(x => info(x).tags.has("ex")).forEach((x, j) => {
-          const R2 = ROMAN[j] || String(j + 1); exPaths.get(id).add(L + R2);
-          info(x).labels.forEach(l => defLabel(l, { kind: "ex", num, sub: [L, R2], id, hidden: true }, info(x).line));
-        });
-      });
+      const mark = x => info(x).labels.forEach(l => doneLabels.add(l));
+      mark(n);
+      n.children.filter(k => info(k).tags.has("ex")).forEach(k => { mark(k); k.children.filter(x => info(x).tags.has("ex")).forEach(mark); });
       return;
     }
     n.children.forEach(ghostEx);
@@ -1743,6 +1735,7 @@ function compileOne(tree, opts) {
   /* --- 参照の解決 --- */
   function lookup(key) {
     key = key.trim();
+    { const b0 = key.split(".")[0]; if (!labels.has(key) && !labels.has(b0) && doneLabels.has(b0)) { warn(`{ref:${key}} は、完了（打ち消し線）にした例文を指しています。完了した例文には番号を振らないので、参照は「(完了)」と出ます。`); return null; } }
     if (figLabels.has(key)) { const n = figLabels.get(key); return { kind: "fig", num: n, sub: [], id: `fig-${P}${n}` }; }
     if (labels.has(key)) return pickDup(key, labels.get(key));
     const parts = key.split(".");
@@ -1798,7 +1791,7 @@ function compileOne(tree, opts) {
   }
   // 参照の番号：3つ目の階層からはハイフンで区切る（2c-ii）
   const subStr = sub => (sub || []).length > 1 ? sub[0] + "-" + sub.slice(1).join("-") : (sub || []).join("");
-  const bad = key => `<span class="xref bad" title="未定義：${esc(key)}">(??)</span>`;
+  const bad = key => doneLabels.has(String(key).trim().split(/[.~,]/)[0]) ? `<span class="xref bad" title="完了にした例文：${esc(key)}">(完了)</span>` : `<span class="xref bad" title="未定義：${esc(key)}">(??)</span>`;
   const link = (r, inner) => `<a class="xref${r.dup ? " dup" : ""}"${r.dup ? ` title="このラベルは何か所にもあります（上でいちばん近いものの番号を出しています）"` : ""} data-target="${r.sub && r.sub.length ? r.id + "-" + r.sub.join("") : r.id}">${inner}</a>`;
   // 節の参照の書き方（#settings の sec-ref。sec-ref-1・sec-ref-2… でその段だけ変える。%n＝節番号、%t＝見出し）
   // 2つ以上まとめて参照するとき（{ref:a,b}・{ref:a~b}）は sec-refs（なければ §→§§ など、決まった形から作る）
