@@ -508,6 +508,11 @@ textarea.ov-ta { display: block; width: 100%; min-height: 1.6em; border: none; b
 .toc-i { display: block; padding-left: calc(var(--tl) * 1.5em); color: var(--ink); }
 .toc-i:hover { color: var(--accent); }
 .toc-i .secnum { color: var(--muted); }
+.hyplist { margin: 1em 0 1.4em; display: grid; gap: .35em; }
+.hl-i { display: grid; grid-template-columns: max-content 1fr; column-gap: 1em; padding-left: calc(var(--tl) * 1.5em); color: var(--ink); text-decoration: none; }
+.hl-i:hover { color: var(--accent); }
+.hl-n { white-space: nowrap; }
+.hl-grp { margin-top: .7em; }
 .viewbar { max-width: 760px; margin: 0 auto 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* 表示モードの1行目（Web/ページ・PDF出力・表示の大きさ）は、スクロールしても上に残す。下の説明文は流れてよい */
 .pane-out > .viewbar { position: sticky; top: -28px; z-index: 3; margin-top: -28px; padding: 10px 0 6px; background: var(--desk); box-shadow: 0 0 0 100vmax var(--desk); clip-path: inset(0 -100vmax); }
@@ -761,7 +766,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.40</div>
+    <div class="ver">v2.41</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -979,7 +984,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む（#flow #evenly なら必ず均等幅）／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#ex{A}</kbd></td><td>番号 (1) や a. の代わりに { } の中の文字列をそのまま使う（番号は数えない。参照もその文字列で出る）</td></tr><tr><td><kbd>#exn</kbd></td><td>番号を数えない例文。表示では次の #ex と同じ番号（(1) の後の #exn はいくつ並べても (2)、次の #ex も (2)）。子の #exn も a. b. を数えない。参照すると警告。一時的に外したい例文用（完了にした #ex は番号を取ったまま、参照もできる）</td></tr><tr><td><kbd>#doc1〜#doc99</kbd></td><td>#doc の代わり（または #doc と並べて）に付けると、表示でその文書を前に出す（番号の小さい順。番号のない #doc はその後ろに原稿の順で）</td></tr><tr><td><kbd>#sec1〜#sec99</kbd></td><td>#sec の代わり（または #sec と並べて）に付けると、文書の中でその節を前に出す（同じ段の節どうしで番号の小さい順。前書きの段落は動かさない。節番号も並べ替えた順）</td></tr><tr><td><kbd>sec-ref</kbd></td><td>{ref:} で節を参照したときの書き方。%n が節番号（1.4 など）、%t が見出し。例：sec-ref: §%n → §1.4 ／ %n節 → 1.4節 ／ Section %n → Section 1.4。既定は %n（番号だけ）。「ページ設定」の「節の参照」でも選べる</td></tr><tr><td><kbd>sec-ref-1 ／ sec-ref-2 …</kbd></td><td>その段の節だけ書き方を変える（1＝いちばん上の #sec）。例：sec-ref-1: 第%n章 と sec-ref: %n節 で「第2章」「2.3節」</td></tr><tr><td><kbd>sec-refs</kbd></td><td>{ref:a,b} や {ref:a~b} でまとめて参照したときの形。例：§§%n → §§1, 2 ／ §§1–3。書かなければ §→§§、Section→Sections、%n節→「1, 2節」のように自動で作る。{refn:x} はいつも番号だけ</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・sec-ref（§%n など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
       <h4>覚え書き：日付（Workflowyの日付タグ）</h4><table><tr><td><kbd>12/26 ・ 2026-12-26 ・ 12月26日</kbd></td><td>打つとすぐ下に候補が出る。Tab（か候補を押す）でWorkflowyと同じ日付タグに（Workflowyで開くと日付として働く）。Esc でそのまま</td></tr><tr><td><kbd>today ・ tomorrow ・ fri ・ this fri ・ next tue ・ last mon</kbd></td><td>曜日だけならこれから来るその曜日、this は今週、next は来週、last は先週（週は月曜から）</td></tr><tr><td><kbd>今日 ・ 明日 ・ 昨日 ・ 来週火曜 ・ 今週の金曜日</kbd></td><td>日本語でも同じ</td></tr></table>
       <h4>覚え書き：脚注</h4><table><tr><td><kbd>- 本文の文。<br>&nbsp;&nbsp;- 脚注の中身 #fn</kbd></td><td>子のbulletに #fn を付けると脚注になり、親の文の末尾に番号が付く（例文の行の子でも同じ）</td></tr><tr><td><kbd>#fnmark（#footnotemark）</kbd></td><td>文の好きな位置に番号だけを置く（例文の中でも）。中身は書かない</td></tr><tr><td><kbd>#fntext（#footnotetext）</kbd></td><td>そのbulletの中身が、まだ中身のない #fnmark の脚注になる（前から順に1つずつ対応。本文には出ない）。置き場所はどこでもよい</td></tr><tr><td><kbd>#acknowledgmentsfn</kbd></td><td>謝辞を「*」の脚注にする（タイトルに付く）</td></tr></table>
-      <h4>覚え書き：[J-1] のような通し番号（仮説・一般化など）</h4><table><tr><td><kbd>#HBJ-</kbd></td><td>[J-1]、[J-2]… と角かっこで通し番号（B = bracket）</td></tr><tr><td><kbd>#HPJ-</kbd></td><td>(J-1)、(J-2)… と丸かっこで（P = parenthesis）</td></tr><tr><td><kbd>#HJ-</kbd></td><td>J-1、J-2… とかっこなしで</td></tr><tr><td><kbd>#HB</kbd></td><td>接頭辞なし：[1]、[2]…</td></tr><tr><td><kbd>#HBBJ- ／ #HPBJ-</kbd></td><td>かっこの印の後ろにもう1つ B を足すと、番号を太字で：<b>[J-1]</b>、<b>(J-1)</b>（数は #HBJ- と通しで数える）</td></tr><tr><td><kbd>#HBG- {lbl:x}</kbd></td><td>「J-」の部分は英数字＋「-」なら何でもよく、接頭辞ごとに別々に 1, 2, 3… と数える。{lbl:x} を付ければ {ref:x} で [G-1]、{refn:x} で G-1 と参照できる</td></tr><tr><td><kbd>#HBB{u1}- {lbl:c1}</kbd></td><td>接頭辞に {ラベル}- と書くと、その仮説の番号が接頭辞になる（系・corollary 用）。[U-1] に {lbl:u1} があれば [U-1-1]、[U-1-2]…（親ごとに文書の上から数える）。系の系は #HBB{c1}- で [U-1-1-1]。かっこ・太字はこの行の印で決まる</td></tr></table>
+      <h4>覚え書き：[J-1] のような通し番号（仮説・一般化など）</h4><table><tr><td><kbd>#HBJ-</kbd></td><td>[J-1]、[J-2]… と角かっこで通し番号（B = bracket）</td></tr><tr><td><kbd>#HPJ-</kbd></td><td>(J-1)、(J-2)… と丸かっこで（P = parenthesis）</td></tr><tr><td><kbd>#HJ-</kbd></td><td>J-1、J-2… とかっこなしで</td></tr><tr><td><kbd>#HB</kbd></td><td>接頭辞なし：[1]、[2]…</td></tr><tr><td><kbd>#HBBJ- ／ #HPBJ-</kbd></td><td>かっこの印の後ろにもう1つ B を足すと、番号を太字で：<b>[J-1]</b>、<b>(J-1)</b>（数は #HBJ- と通しで数える）</td></tr><tr><td><kbd>#HBG- {lbl:x}</kbd></td><td>「J-」の部分は英数字＋「-」なら何でもよく、接頭辞ごとに別々に 1, 2, 3… と数える。{lbl:x} を付ければ {ref:x} で [G-1]、{refn:x} で G-1 と参照できる</td></tr><tr><td><kbd>#HBB{u1}- {lbl:c1}</kbd></td><td>接頭辞に {ラベル}- と書くと、その仮説の番号が接頭辞になる（系・corollary 用）。[U-1] に {lbl:u1} があれば [U-1-1]、[U-1-2]…（親ごとに文書の上から数える）。系の系は #HBB{c1}- で [U-1-1-1]。かっこ・太字はこの行の印で決まる</td></tr><tr><td><kbd>{hyplist:U,J,E}</kbd></td><td>#H で番号を付けた仮説の一覧（付録用）。接頭辞 U・J・E の順に、番号の順（U-1、U-1-1、U-2、U-2-1、U-3…）で、中身の文といっしょに並べる。{hyplist} だけなら文書に出てくる順の接頭辞すべて。{hyplist:U,J|仮説一覧} で題を付ける。1つのbulletに単独で書く</td></tr></table>
     </div>
   </div>
   <div class="clip-dock" id="clip-dock">
@@ -1372,7 +1377,7 @@ function compileOne(tree, opts) {
     const pm = prefix.match(/^\{([^{}\s]+)\}-$/);
     const key = "h" + hypShow.size;
     const id = uid();
-    const h = { style, n, prefix, parent: pm ? pm[1] : null, id, bold, line: inf.line };
+    const h = { style, n, prefix, parent: pm ? pm[1] : null, id, bold, line: inf.line, text, order: hypShow.size };
     hypShow.set(key, h);
     inf.labels.forEach(l => defLabel(l, { kind: "hyp", h, id, ex }, inf.line));
     return `{hyp:${key}} ` + text;
@@ -1385,6 +1390,17 @@ function compileOne(tree, opts) {
     if (seen.has(r.h)) { if (!h.warned) { h.warned = true; warn(`#H の接頭辞 {${h.parent}} が、たがいに指し合っています。`); } return "??-" + h.n; }
     seen.add(h);
     return hypBare(r.h, seen) + "-" + h.n;
+  }
+  // 仮説の番号の並び（[U-2-1] → [2, 1]）と、いちばん上の接頭辞（"U"）。一覧 {hyplist} で並べるのに使う
+  function hypPath(h, seen = new Set()) {
+    if (!h.parent) return [h.n];
+    const r = labels.get(h.parent); if (!r || r.kind !== "hyp" || seen.has(r.h)) return [Infinity, h.n];
+    seen.add(h); return [...hypPath(r.h, seen), h.n];
+  }
+  function hypRoot(h, seen = new Set()) {
+    if (!h.parent) return h.prefix.replace(/-$/, "");
+    const r = labels.get(h.parent); if (!r || r.kind !== "hyp" || seen.has(r.h)) return "??";
+    seen.add(h); return hypRoot(r.h, seen);
   }
   function hypShown(h) { const b = hypBare(h); return h.style === "B" ? `[${b}]` : h.style === "P" ? `(${b})` : b; }
 
@@ -1768,6 +1784,14 @@ function compileOne(tree, opts) {
         const sec = secStack.length ? secStack[secStack.length - 1] : null;
         const mode = tm[1] ? tm[1].toLowerCase() : "all";
         blocks.push({ type: "toc", mode, sec: mode === "all" ? null : sec, min: c.line, max: c.lastLine });
+        continue;
+      }
+      // 仮説の一覧：{hyplist}（文書に出てくる順の接頭辞ごと）、{hyplist:U,J,E}（この順で）、{hyplist:U,J,E|題}（題を付ける）
+      const hl = inf.text.match(/^\{hyplist(?::([^}|]*))?(?:\|([^}]*))?\}$/i);
+      if (hl) {
+        flush();
+        const order = hl[1] ? hl[1].split(/[,、，\s]+/).map(x => x.trim().replace(/-$/, "")).filter(x => x !== "") : null;
+        blocks.push({ type: "hyplist", order, title: (hl[2] || "").trim(), min: c.line, max: c.lastLine });
         continue;
       }
       const mm = inf.text.match(/^\{mirror:([^}]+)\}$/);
@@ -2272,6 +2296,20 @@ function compileOne(tree, opts) {
       html += `<nav class="toc"${at}${lnAttr(b.min)} aria-label="目次"><div class="toc-title">目次</div>` +
         (hs.length ? hs.map(x => `<a class="xref toc-i" draggable="true" data-target="${x.id}" data-hline="${x.min}" style="--tl:${x.level - base}"><span class="secnum">${esc(x.num)}</span>${R(x.text)}</a>`).join("") : `<p class="empty-note">この範囲には #sec の節がありません。</p>`) +
         `</nav>`;
+    } else if (b.type === "hyplist") {
+      // 仮説の一覧：接頭辞ごとにまとめ、番号の木の順（U-1, U-1-1, U-2, U-2-1, U-3…）に並べる。中身の文も載せる
+      const all = [...hypShow.values()].map(h => ({ h, root: hypRoot(h), path: hypPath(h) }));
+      const roots = b.order || [...new Set(all.map(x => x.root))];
+      const cmp = (a, c) => { for (let i = 0; i < Math.max(a.path.length, c.path.length); i++) { const x = a.path[i] ?? -1, y = c.path[i] ?? -1; if (x !== y) return x - y; } return a.h.order - c.h.order; };
+      const clean = t => String(t || "").replace(/\uE005\d+\uE006/g, "").replace(/[\uE000-\uE006]/g, " ").trim();
+      let body = "";
+      for (const root of roots) {
+        const xs = all.filter(x => x.root === root).sort(cmp);
+        if (!xs.length) { warn(`仮説の一覧 {hyplist}：接頭辞「${root}-」の仮説がありません。`); continue; }
+        body += xs.map((x, k) => `<a class="xref hl-i${k === 0 && body ? " hl-grp" : ""}" draggable="true" data-target="${x.h.id}" data-hline="${x.h.line}" style="--tl:${x.path.length - 1}"><span class="hl-n${x.h.bold ? " hyp-b" : ""}">${esc(hypShown(x.h))}</span><span class="hl-t">${R(clean(x.h.text)).replace(/<a\b[^>]*>/g, "<span>").replace(/<\/a>/g, "</span>").replace(/\sid="[^"]*"/g, "")}</span></a>`).join("");
+      }
+      html += `<nav class="hyplist"${at}${lnAttr(b.min)} aria-label="${esc(b.title || "仮説の一覧")}">` + (b.title ? `<div class="toc-title">${R(b.title)}</div>` : "") +
+        (body || `<p class="empty-note">#H で番号を付けた仮説がありません。</p>`) + `</nav>`;
     } else if (b.type === "list") {
       const t = b.ordered ? "ol" : "ul";
       html += `<div class="listblock"${at}>` + (b.lead ? `<p>${R(b.lead)}</p>` : "") +
