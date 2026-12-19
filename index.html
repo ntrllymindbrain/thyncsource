@@ -761,7 +761,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.39</div>
+    <div class="ver">v2.40</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -979,7 +979,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む（#flow #evenly なら必ず均等幅）／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#ex{A}</kbd></td><td>番号 (1) や a. の代わりに { } の中の文字列をそのまま使う（番号は数えない。参照もその文字列で出る）</td></tr><tr><td><kbd>#exn</kbd></td><td>番号を数えない例文。表示では次の #ex と同じ番号（(1) の後の #exn はいくつ並べても (2)、次の #ex も (2)）。子の #exn も a. b. を数えない。参照すると警告。一時的に外したい例文用（完了にした #ex は番号を取ったまま、参照もできる）</td></tr><tr><td><kbd>#doc1〜#doc99</kbd></td><td>#doc の代わり（または #doc と並べて）に付けると、表示でその文書を前に出す（番号の小さい順。番号のない #doc はその後ろに原稿の順で）</td></tr><tr><td><kbd>#sec1〜#sec99</kbd></td><td>#sec の代わり（または #sec と並べて）に付けると、文書の中でその節を前に出す（同じ段の節どうしで番号の小さい順。前書きの段落は動かさない。節番号も並べ替えた順）</td></tr><tr><td><kbd>sec-ref</kbd></td><td>{ref:} で節を参照したときの書き方。%n が節番号（1.4 など）、%t が見出し。例：sec-ref: §%n → §1.4 ／ %n節 → 1.4節 ／ Section %n → Section 1.4。既定は %n（番号だけ）。「ページ設定」の「節の参照」でも選べる</td></tr><tr><td><kbd>sec-ref-1 ／ sec-ref-2 …</kbd></td><td>その段の節だけ書き方を変える（1＝いちばん上の #sec）。例：sec-ref-1: 第%n章 と sec-ref: %n節 で「第2章」「2.3節」</td></tr><tr><td><kbd>sec-refs</kbd></td><td>{ref:a,b} や {ref:a~b} でまとめて参照したときの形。例：§§%n → §§1, 2 ／ §§1–3。書かなければ §→§§、Section→Sections、%n節→「1, 2節」のように自動で作る。{refn:x} はいつも番号だけ</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・sec-ref（§%n など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
       <h4>覚え書き：日付（Workflowyの日付タグ）</h4><table><tr><td><kbd>12/26 ・ 2026-12-26 ・ 12月26日</kbd></td><td>打つとすぐ下に候補が出る。Tab（か候補を押す）でWorkflowyと同じ日付タグに（Workflowyで開くと日付として働く）。Esc でそのまま</td></tr><tr><td><kbd>today ・ tomorrow ・ fri ・ this fri ・ next tue ・ last mon</kbd></td><td>曜日だけならこれから来るその曜日、this は今週、next は来週、last は先週（週は月曜から）</td></tr><tr><td><kbd>今日 ・ 明日 ・ 昨日 ・ 来週火曜 ・ 今週の金曜日</kbd></td><td>日本語でも同じ</td></tr></table>
       <h4>覚え書き：脚注</h4><table><tr><td><kbd>- 本文の文。<br>&nbsp;&nbsp;- 脚注の中身 #fn</kbd></td><td>子のbulletに #fn を付けると脚注になり、親の文の末尾に番号が付く（例文の行の子でも同じ）</td></tr><tr><td><kbd>#fnmark（#footnotemark）</kbd></td><td>文の好きな位置に番号だけを置く（例文の中でも）。中身は書かない</td></tr><tr><td><kbd>#fntext（#footnotetext）</kbd></td><td>そのbulletの中身が、まだ中身のない #fnmark の脚注になる（前から順に1つずつ対応。本文には出ない）。置き場所はどこでもよい</td></tr><tr><td><kbd>#acknowledgmentsfn</kbd></td><td>謝辞を「*」の脚注にする（タイトルに付く）</td></tr></table>
-      <h4>覚え書き：[J-1] のような通し番号（仮説・一般化など）</h4><table><tr><td><kbd>#HBJ-</kbd></td><td>[J-1]、[J-2]… と角かっこで通し番号（B = bracket）</td></tr><tr><td><kbd>#HPJ-</kbd></td><td>(J-1)、(J-2)… と丸かっこで（P = parenthesis）</td></tr><tr><td><kbd>#HJ-</kbd></td><td>J-1、J-2… とかっこなしで</td></tr><tr><td><kbd>#HB</kbd></td><td>接頭辞なし：[1]、[2]…</td></tr><tr><td><kbd>#HBBJ- ／ #HPBJ-</kbd></td><td>かっこの印の後ろにもう1つ B を足すと、番号を太字で：<b>[J-1]</b>、<b>(J-1)</b>（数は #HBJ- と通しで数える）</td></tr><tr><td><kbd>#HBG- {lbl:x}</kbd></td><td>「J-」の部分は英数字＋「-」なら何でもよく、接頭辞ごとに別々に 1, 2, 3… と数える。{lbl:x} を付ければ {ref:x} で [G-1]、{refn:x} で G-1 と参照できる</td></tr></table>
+      <h4>覚え書き：[J-1] のような通し番号（仮説・一般化など）</h4><table><tr><td><kbd>#HBJ-</kbd></td><td>[J-1]、[J-2]… と角かっこで通し番号（B = bracket）</td></tr><tr><td><kbd>#HPJ-</kbd></td><td>(J-1)、(J-2)… と丸かっこで（P = parenthesis）</td></tr><tr><td><kbd>#HJ-</kbd></td><td>J-1、J-2… とかっこなしで</td></tr><tr><td><kbd>#HB</kbd></td><td>接頭辞なし：[1]、[2]…</td></tr><tr><td><kbd>#HBBJ- ／ #HPBJ-</kbd></td><td>かっこの印の後ろにもう1つ B を足すと、番号を太字で：<b>[J-1]</b>、<b>(J-1)</b>（数は #HBJ- と通しで数える）</td></tr><tr><td><kbd>#HBG- {lbl:x}</kbd></td><td>「J-」の部分は英数字＋「-」なら何でもよく、接頭辞ごとに別々に 1, 2, 3… と数える。{lbl:x} を付ければ {ref:x} で [G-1]、{refn:x} で G-1 と参照できる</td></tr><tr><td><kbd>#HBB{u1}- {lbl:c1}</kbd></td><td>接頭辞に {ラベル}- と書くと、その仮説の番号が接頭辞になる（系・corollary 用）。[U-1] に {lbl:u1} があれば [U-1-1]、[U-1-2]…（親ごとに文書の上から数える）。系の系は #HBB{c1}- で [U-1-1-1]。かっこ・太字はこの行の印で決まる</td></tr></table>
     </div>
   </div>
   <div class="clip-dock" id="clip-dock">
@@ -1297,10 +1297,13 @@ function compileOne(tree, opts) {
     let t = node.name || "";
     // 仮説などの通し番号：#H（そのまま）・#HB（[ ]）・#HP（( )）、後ろに「J-」などの接頭辞
     // #HBJ- など。かっこの印（B=[ ]・P=( )）の後ろにもう1つ B があれば番号を太字に（#HBBJ- → [J-1] を太字）
-    const hm = t.match(/(?:^|\s)#H([BP]?)(B?)((?:[A-Za-z0-9]+-)?)(?=\s|$)/);
+    // 接頭辞に {ラベル}- と書くと、そのラベルの仮説の番号が接頭辞になる（#HBB{u1}- → [U-1-1]、[U-1-2]…。系の系も同じ）
+    const hm = t.match(/(?:^|\s)#H([BP]?)(B?)((?:[A-Za-z0-9]+-|\{[^{}\s]+\}-)?)(?=\s|$)/);
     const hyp = hm ? { style: hm[1] || "", bold: !!hm[2], prefix: hm[3] || "" } : null;
     // #ex{A}：番号や a. b. の代わりに、{ } の中の文字列をそのまま使う
     let exMark = null;
+    // #HBB{u1}- の {u1}- は接頭辞なので、表示からは #H ごと外す
+    if (hm && hm[3].startsWith("{")) t = t.replace(/(^|\s)#H[BP]?B?\{[^{}\s]+\}-(?=\s|$)/, "$1");
     t = t.replace(/(^|\s)#ex\{([^{}]*)\}/i, (m, pre, mk) => { exMark = mk.trim(); return pre + "#ex "; });
     t = t.replace(/(^|\s)#hfill(?=\s|$)/gi, (m, pre) => { tags.add("hfill"); return pre + "\uE000 "; });
     // 脚注の印だけ（#fnmark・#footnotemark）：その場所に脚注番号。中身は後ろの #fntext から（LaTeX の \footnotemark／\footnotetext）
@@ -1366,14 +1369,24 @@ function compileOne(tree, opts) {
     if (!inf.hyp) return text;
     const { style, prefix, bold } = inf.hyp;
     const n = (hypCount.get(prefix) || 0) + 1; hypCount.set(prefix, n);
-    const bare = prefix + n;
-    const shown = style === "B" ? `[${bare}]` : style === "P" ? `(${bare})` : bare;
+    const pm = prefix.match(/^\{([^{}\s]+)\}-$/);
     const key = "h" + hypShow.size;
     const id = uid();
-    hypShow.set(key, { shown, id, bold });
-    inf.labels.forEach(l => defLabel(l, { kind: "hyp", shown, bare, id, ex }, inf.line));
+    const h = { style, n, prefix, parent: pm ? pm[1] : null, id, bold, line: inf.line };
+    hypShow.set(key, h);
+    inf.labels.forEach(l => defLabel(l, { kind: "hyp", h, id, ex }, inf.line));
     return `{hyp:${key}} ` + text;
   }
+  // 仮説の番号（かっこなし）。接頭辞が {ラベル}- なら、そのラベルの仮説の番号をたどって作る
+  function hypBare(h, seen = new Set()) {
+    if (!h.parent) return h.prefix + h.n;
+    const r = labels.get(h.parent);
+    if (!r || r.kind !== "hyp") { if (!h.warned) { h.warned = true; warn(`#H の接頭辞 {${h.parent}} は、仮説のラベルではありません。`); } return "??-" + h.n; }
+    if (seen.has(r.h)) { if (!h.warned) { h.warned = true; warn(`#H の接頭辞 {${h.parent}} が、たがいに指し合っています。`); } return "??-" + h.n; }
+    seen.add(h);
+    return hypBare(r.h, seen) + "-" + h.n;
+  }
+  function hypShown(h) { const b = hypBare(h); return h.style === "B" ? `[${b}]` : h.style === "P" ? `(${b})` : b; }
 
   // 文書ルート
   let docNode = null;
@@ -1897,7 +1910,7 @@ function compileOne(tree, opts) {
   };
   const label = (r, bare, extra = "") => {
     if (r.kind === "sec") return secLabel(r, bare);
-    if (r.kind === "hyp") return esc(bare ? r.bare : r.shown);
+    if (r.kind === "hyp") return esc(bare ? hypBare(r.h) : hypShown(r.h));
     if (r.kind === "fig") return esc(figName(r.num));
     const n = r.num + subStr(r.sub) + extra;
     if (litIds.has(r.id)) return esc(n); // #ex{A} の例文は、書いた文字列のまま（かっこを付けない）
@@ -2071,7 +2084,7 @@ function compileOne(tree, opts) {
         case "j": return esc(arg);
         case "cite": return `<span class="cite">[${esc(arg)}]</span>`;
         case "mirror": return `<span class="mir" title="ミラー：${esc(arg)}">◇</span>`;
-        case "hyp": { const hs = hypShow.get(arg); return hs ? `<span class="hyp${hs.bold ? " hyp-b" : ""}" id="${hs.id}">${esc(hs.shown)}</span>` : ""; }
+        case "hyp": { const hs = hypShow.get(arg); return hs ? `<span class="hyp${hs.bold ? " hyp-b" : ""}" id="${hs.id}">${esc(hypShown(hs))}</span>` : ""; }
         case "exref": {
           const r = labels.get(arg.trim());
           if (r && r.kind === "hyp") { if (!r.ex) { warn(`「${arg.trim()}」は例文の中にありません。`); return bad(arg); } return link({ id: r.ex.id, sub: r.ex.sub }, esc(fmt(r.ex.num + subStr(r.ex.sub)))); }
