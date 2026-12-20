@@ -766,7 +766,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.41</div>
+    <div class="ver">v2.42</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -5712,6 +5712,12 @@ function describePlan(plan) {
   return parts.join("");
 }
 
+// この保存で「削除済み」へ移るbulletの数（子も数える）
+function wfTrashSize(plan) {
+  let n = 0;
+  for (const id of plan.ops.trash) { const a = wf.base.findIndex(b => b.id === id); if (a < 0) continue; let z = a + 1; while (z < wf.base.length && wf.base[z].ind > wf.base[a].ind) z++; n += z - a; }
+  return n;
+}
 async function ensureTrash() {
   let id = store.get("thync.wftrash");
   if (id) { try { await wfFetch("/nodes/" + id); return id; } catch (e) { id = null; } }
@@ -5770,8 +5776,13 @@ async function runSync(plan) {
     // 4. 削除はゴミ箱へ移動
     if (ops.trash.length) {
       const trash = await ensureTrash();
+      // 1回の保存で消した分は、日時の付いたまとまり1つに、元の順のまま入れる（まとめて元へ戻しやすいように）
+      const d = new Date(), p2 = x => String(x).padStart(2, "0");
+      const parentsOf = [...new Set(ops.trash.map(id => { const a = wf.base.findIndex(b => b.id === id); if (a < 0) return ""; for (let z = a - 1; z >= 0; z--) if (wf.base[z].ind < wf.base[a].ind) return wf.base[z].text; return ""; }))];
+      const where = parentsOf.length === 1 && parentsOf[0] ? `（元の親：${String(parentsOf[0]).replace(/<[^>]+>/g, "").slice(0, 40)}）` : "";
+      const box = (await wfFetch("/nodes", { method: "POST", body: { parent_id: trash, name: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())} に消した ${ops.trash.length} か所${where}`, position: "top" } })).item_id;
       for (const id of ops.trash) {
-        await wfFetch("/nodes/" + id + "/move", { method: "POST", body: { parent_id: trash, position: "top" } });
+        await wfFetch("/nodes/" + id + "/move", { method: "POST", body: { parent_id: box, position: "bottom" } });
         // ゴミ箱へ送った分（子も一緒に動く）は「前回の状態」から外す
         const a = wf.base.findIndex(b => b.id === id);
         if (a >= 0) { let z = a + 1; while (z < wf.base.length && wf.base[z].ind > wf.base[a].ind) z++; wf.base.splice(a, z - a); saveWf(); }
@@ -5897,6 +5908,19 @@ async function syncToWorkflowyInner() {
   }
   const desc = describePlan(plan);
   if (!desc) { docStatus("Workflowyと同じ内容です。保存するものはありません。", "ok"); updateWfChip(); return; }
+  // 大量に消す保存（Workflowyの原稿の3割以上・20件以上）は、まず止める。たいていは、この端末の原稿が消えた・別物になったとき
+  {
+    const gone = wfTrashSize(plan), total = wf.base.length;
+    if (total >= 20 && gone >= 20 && gone >= total * 0.3) {
+      $("wf-busy").hidden = true;
+      const reload = await askChoice("Workflowyの原稿の大半を消す保存です",
+        `この保存では、Workflowyの原稿 ${total} 件のうち ${gone} 件が「thyncSource 削除済み」へ移されます。たいていは、この端末の原稿が消えたり別の内容になったりしたときに起きます。ふつうは保存せずに、Workflowyから読み込み直してください（この端末の今の原稿は履歴に残します）。`,
+        "Workflowyから読み込み直す", "読み込み直さずに考える");
+      if (reload) { busyOff(); await loadFromWorkflowy({ force: true }); return; }
+      const really = await askChoice("本当に消しますか？", `${gone} 件をWorkflowyの「thyncSource 削除済み」へ移します。移した分は日時の付いたまとまりに入るので、Workflowyでそのまとまりの中身を元の場所へ移せば戻せます。`, "やめる", "消して保存する");
+      if (really) { busyOff(); docStatus("保存をやめました。", "ok"); return; }
+    }
+  }
   // 大きな変更（削除がある・新しいbulletが多い）は、「確認しない」にしていても中身を見せる
   const big = plan.ops.trash.length > 0 || plan.ops.create.length >= 10;
   if (store.get("thync.wfnoconfirm") === "1" && !big) { await runSync(plan); return; }
@@ -5935,10 +5959,11 @@ function updateWfChip() {
 }
 $("wf-chip").addEventListener("click", () => { if (wfDirty()) syncToWorkflowy(); else { $("wf-pop").hidden = false; } });
 
-async function loadFromWorkflowy() {
-  const ref = parseRef($("wf-url").value);
+async function loadFromWorkflowy({ force = false } = {}) {
+  const ref = parseRef($("wf-url").value) || (wf && wf.ref);
   if (!ref) { docStatus("原稿のURLかIDを入れてください。", "ng"); return; }
-  if (wf && wfDirty()) {
+  if (force && wfDirty()) recordHistory("読み込み直す前の状態");
+  else if (wf && wfDirty()) {
     $("sync-dlg-body").innerHTML = `<p>まだWorkflowyへ保存していない変更があります。読み込み直すと、その変更は失われます（履歴には残ります）。</p>`;
     $("sync-dlg-title").textContent = "読み込み直します";
     $("sync-dlg-ok").textContent = "読み込む";
@@ -5957,6 +5982,7 @@ async function loadFromWorkflowy() {
     const root = rootRes.node;
     const { byParent, via } = await loadSubtree(root.id, n => docStatus(`読み込んでいます… ${n} 件`));
     const { base, nodes } = treeToBase(root, byParent);
+    if (base.length <= 1 && wf && wf.base && wf.base.length > 5) { docStatus(`Workflowyから原稿の中身が届きませんでした（${base.length} 件）。今の原稿はそのままにしています。少し待ってからもう一度読み込んでください。`, "ng"); return; }
     wfRawSeen = []; (function g(id) { for (const k of byParent.get(id) || []) { wfRawSeen.push(k); g(k.id); } })(root.id);
     wf = { rootId: root.id, ref, base, loadedAt: new Date().toISOString(), via };
     saveWf();
@@ -5993,6 +6019,12 @@ async function pullFromWorkflowy({ silent = false, allowList = true } = {}) {
     const fresh = treeToBase(rootRes.node, tree).base;
     const same = baseToSource(fresh) === baseToSource(wf.base);
     if (same) { remotePending = false; updateWfChip(); if (!silent) docStatus("Workflowy側に新しい変更はありません。", "ok"); return false; }
+    // 届いた原稿が急に大きく減っていたら（通信の途中で切れたなど）、黙っては取り込まない
+    if (wf.base.length >= 20 && fresh.length < wf.base.length * 0.5) {
+      wfLogNote(`取り込み見送り：届いた ${fresh.length} 件／手元 ${wf.base.length} 件`);
+      if (!silent) docStatus(`Workflowyから届いた原稿が ${fresh.length} 件しかありません（手元は ${wf.base.length} 件）。念のため取り込みませんでした。Workflowyで本当に消したのなら「読み込む」で読み込み直してください。`, "ng");
+      return false;
+    }
     if (wfDirty()) {
       remotePending = true; updateWfChip();
       if (!silent) docStatus("Workflowy側にも変更があります。こちらの変更を保存すると、そのあとで合わせて取り込みます。", "ng");
@@ -9010,8 +9042,13 @@ $("lp-ov").addEventListener("mousedown", e => {
 $("at-bar").addEventListener("click", e => { const b = e.target.closest("[data-at]"); if (!b) return; const r = b.getBoundingClientRect(); openAtPop(b.dataset.at, r.left, r.bottom); });
 renderAtBar();
 src.value = store.get("thync.src") || SAMPLE;
+// この端末の原稿が消えている・サンプルに戻っているのに、Workflowyの前回の状態は覚えているとき：その状態から原稿を作り直す（全部消す保存を防ぐ）
+if (wf && wf.base && wf.base.length > 5 && (!(store.get("thync.src") || "").trim() || src.value === SAMPLE)) {
+  src.value = baseToSource(wf.base); store.set("thync.src", src.value);
+  setTimeout(() => { toast("この端末の原稿が見当たらなかったので、Workflowyに前回保存した状態から開きました"); try { wfLogNote("原稿が空・サンプルだったので wf.base から復元"); } catch (_) {} }, 900);
+}
 // この端末に原稿がまだなく、Workflowyの接続（キーと原稿のURL）は入っているとき（設定を引き継いだ直後など）：サンプルではなくWorkflowyから読み込む
-if (!store.get("thync.src") && store.get("thync.wfurl") && store.get("thync.wfkey")) {
+if (!store.get("thync.src") && !wf && store.get("thync.wfurl") && store.get("thync.wfkey")) {
   setTimeout(() => { toast("Workflowyから原稿を読み込みます…"); loadFromWorkflowy().catch(() => {}); }, 700);
 }
 // 以前の版で原稿に入っていたWorkflowyのノートの行を外す（Workflowy側のノートはそのまま残る）
