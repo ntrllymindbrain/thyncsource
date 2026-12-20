@@ -766,7 +766,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.42</div>
+    <div class="ver">v2.43</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -3612,7 +3612,7 @@ class OutlineView {
     ta.focus({ preventScroll: true });
     const c = caret === null ? ta.value.length : Math.max(0, Math.min(caret, ta.value.length));
     ta.setSelectionRange(c, c);
-    row.scrollIntoView({ block: "nearest" });
+    this.ensureVisible(row);
     ta.addEventListener("input", e => {
       if (this.ta !== ta) return;
       if (ta._mir) {
@@ -3690,13 +3690,22 @@ class OutlineView {
   // ---- まとまり（項目とその子）の操作 ----
   structural(fn, focus) {
     this.snapshot();
+    const keep = this.scrollState();
     const r = fn();
     if (r === false) { this.undo.pop(); return; }
     this.render(); this.changed();
+    this.scrollState(keep); // 組み替えても画面の位置は動かさない
     if (focus) this.edit(focus.i, focus.c);
   }
+  // 書く行が欄の外に出たときだけ、欄の中で最小限送る（ページ全体や上の箱は動かさない）
+  ensureVisible(row) {
+    const box = scrollBoxOf(this.host); if (!box || !row) return;
+    const r = row.getBoundingClientRect(), b = box.getBoundingClientRect(), m = 8;
+    if (r.top < b.top + m) box.scrollTop -= (b.top + m) - r.top;
+    else if (r.bottom > b.bottom - m) box.scrollTop += Math.min(r.bottom - (b.bottom - m), r.top - (b.top + m));
+  }
   split(s, e) {
-    const i = this.active, it = this.items[i];
+    const i = this.active, it = this.items[i], keep = this.scrollState();
     const before = it.text.slice(0, s), after = it.text.slice(e);
     this.structural(() => {
       if (s === 0 && e === 0 && it.text) { this.items.splice(i, 0, { lv: it.lv, text: "", note: "", done: false }); return; }
@@ -3707,6 +3716,7 @@ class OutlineView {
       this.items.splice(at, 0, { lv: it.lv, text: after, note: "", done: false });
       this.newAt = at;
     });
+    this.scrollState(keep);
     if (s === 0 && e === 0 && it.text) this.edit(i + 1, 0); else this.edit(this.newAt, 0);
   }
   // ⇧Return：改段落込みの改行。カーソルの所で次のbulletを作り、その頭に「#p 」を置く（#p の前で段落が改まる）
