@@ -766,7 +766,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.44</div>
+    <div class="ver">v2.45</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -2707,19 +2707,21 @@ function makeRichEditor(value) {
     }
     return lastSel;
   };
-  const setSel = (a, b) => {
+  const setSel = (a, b, dir) => {
     const v = richSerialize(el).length;
     a = Math.max(0, Math.min(a, v)); b = Math.max(a, Math.min(b === undefined ? a : b, v));
     lastSel = [a, b];
     if (!el.isConnected) return;
     const p = richPoint(el, a), q = richPoint(el, b);
+    const sel = getSelection();
+    if (dir === "backward" && sel.setBaseAndExtent) { sel.setBaseAndExtent(q.node, q.off, p.node, p.off); return; }
     const r = document.createRange(); r.setStart(p.node, p.off); r.setEnd(q.node, q.off);
-    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    sel.removeAllRanges(); sel.addRange(r);
   };
   Object.defineProperty(el, "value", { get: () => richSerialize(el), set: v => { el.innerHTML = richHTML(String(v)); } });
   Object.defineProperty(el, "selectionStart", { get: () => getSel()[0], set: x => setSel(x, Math.max(x, getSel()[1])) });
   Object.defineProperty(el, "selectionEnd", { get: () => getSel()[1], set: x => { const a = getSel()[0]; setSel(Math.min(a, x), x); } });
-  el.setSelectionRange = (a, b) => setSel(a, b);
+  el.setSelectionRange = (a, b, dir) => setSel(a, b, dir);
   el.setRangeText = (text, s, e) => el._rich.replace(s, e, text);
   el.select = () => setSel(0, richSerialize(el).length);
   // 自前の取り消し（中身を描き直すので、ブラウザの取り消しは使えない）
@@ -3943,14 +3945,26 @@ class OutlineView {
     if (bare && e.shiftKey && (k === "ArrowUp" || k === "ArrowDown") && !e.isComposing) {
       const up = k === "ArrowUp", s0 = ta.selectionStart, e0 = ta.selectionEnd, L = ta.value.length;
       // 文字がもう全部選ばれている：そのbulletは選んだものとみなし、1打で隣のbulletまで選択を広げる
+      // 1打目で端まで広げた直後なら、2打目はそのbullet全体の選択だけにする
+      const ext = this.edgeExt && this.edgeExt.ta === ta && this.edgeExt.up === up && this.edgeExt.s === s0 && this.edgeExt.e === e0;
+      this.edgeExt = null;
+      if (ext) { e.preventDefault(); this.startSel(i); return; }
       if (L > 0 && s0 === 0 && e0 === L) {
         e.preventDefault(); this.startSel(i);
         if (this.sel) this.host.dispatchEvent(new KeyboardEvent("keydown", { key: k, code: k, shiftKey: true, bubbles: true, cancelable: true }));
         return;
       }
       if ((up && s0 === 0) || (!up && e0 === L)) { e.preventDefault(); this.startSel(i); return; }
-      // 文字の選択の端が、もう最初（最後）の行にある：ブラウザに行末まで選ばせず、すぐbullet全体の選択へ
-      if (ta._rich && onEdgeLine(ta, up ? s0 : e0, up)) { e.preventDefault(); this.startSel(i); return; }
+      // 文字の選択の端が、もう最初（最後）の行にある：まずカーソルの元の位置から行頭（行末）までを選ぶ。
+      // もう一度押したら、そのbullet全体の選択へ（Workflowyと同じ二段階）
+      if (ta._rich && onEdgeLine(ta, up ? s0 : e0, up)) {
+        e.preventDefault();
+        const sel = getSelection(), back = sel && sel.anchorNode && sel.focusNode && (sel.anchorNode.compareDocumentPosition(sel.focusNode) & Node.DOCUMENT_POSITION_PRECEDING || (sel.anchorNode === sel.focusNode && sel.focusOffset < sel.anchorOffset));
+        const anchor = s0 === e0 ? s0 : (back ? e0 : s0);
+        if (up) { ta.setSelectionRange(0, anchor, "backward"); this.edgeExt = { ta, up, s: 0, e: anchor }; }
+        else { ta.setSelectionRange(anchor, L); this.edgeExt = { ta, up, s: anchor, e: L }; }
+        return;
+      }
       const keep = this.scrollState();
       setTimeout(() => { if (this.ta === ta && ta.selectionStart === s0 && ta.selectionEnd === e0) { this.startSel(i); this.scrollState(keep); } }, 0);
       return;
