@@ -201,6 +201,11 @@ textarea {
 .ex-num:hover, .ex-letter:hover { color: var(--accent); text-decoration: underline dotted; text-underline-offset: 3px; }
 .ex-item { scroll-margin-top: 40px; }
 /* 欄の位置を決めておく（ページをまたいで続きだけになったとき、番号や記号がなくても本文が正しい欄に入るように） */
+.ex-row { margin: 1em 0 1.1em; }
+.ex-row > .ex { margin: 0; min-width: 0; }
+.ex-row-cols { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); column-gap: 1.5em; row-gap: .8em; align-items: start; }
+.ex-row-flow { display: flex; flex-wrap: wrap; column-gap: 2.5em; row-gap: .8em; align-items: flex-start; }
+.ex-row-flow > * { flex: 0 1 auto; max-width: 100%; }
 .ex > .ex-num { grid-column: 1; grid-row: 1; } .ex > .ex-body { grid-column: 2; grid-row: 1; }
 .ex-item > .ex-letter { grid-column: 1; grid-row: 1; } .ex-item > .judg { grid-column: 2; grid-row: 1; } .ex-item > .ex-text { grid-column: 3; grid-row: 1; }
 .ex-line > .judg { grid-column: 1; grid-row: 1; } .ex-line > .ex-text { grid-column: 2; grid-row: 1; }
@@ -766,7 +771,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.47</div>
+    <div class="ver">v2.48</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -981,7 +986,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <p style="font-size:12px;color:var(--muted)">自分用のショートカット（このブラウザだけに保存）は、右端のショートカットのアイコン →「＋ 自分用を追加」で登録できます。</p>
       <h4>覚え書き：ふりがな</h4><table><tr><td><kbd>{rubi:漢字}{かんじ}</kbd></td><td>漢字の上に「かんじ」（まとめて振る）。{rubi:漢字|かんじ} とも書ける</td></tr><tr><td><kbd>{rubi:東京|とう きょう}</kbd></td><td>読みを空白か「・」で字の数だけ区切ると、1字ずつ振る（行の折り返しでも字と読みが離れない）。1字に3字以上の読みがあるときは、字の間が空かないよう熟語としてまとめて振る</td></tr><tr><td><kbd>⌘+⌥+Shift+Y</kbd></td><td>選んだ文字を {rubi:…}{} で囲み、読みの所にカーソル（何も選んでいなければ漢字の所に）</td></tr></table>
       <h4>覚え書き：文書をそこで終える・外す</h4><table><tr><td><kbd>#doc #null</kbd></td><td>その文書を丸ごと表示・PDFから外す（ほかの文書に集中したいとき）。完了にするか #null を消すと戻る</td></tr><tr><td><kbd>#terminate</kbd></td><td>このbulletから下（文書の後ろ全部）を表示・PDFに出さない。そのbulletを完了（⌘Return）にすると効かなくなる</td></tr></table>
-      <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む（#flow #evenly なら必ず均等幅）／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#ex{A}</kbd></td><td>番号 (1) や a. の代わりに { } の中の文字列をそのまま使う（番号は数えない。参照もその文字列で出る）</td></tr><tr><td><kbd>#exn</kbd></td><td>番号を数えない例文。表示では次の #ex と同じ番号（(1) の後の #exn はいくつ並べても (2)、次の #ex も (2)）。子の #exn も a. b. を数えない。参照すると警告。一時的に外したい例文用（完了にした #ex は番号を取ったまま、参照もできる）</td></tr><tr><td><kbd>#doc1〜#doc99</kbd></td><td>#doc の代わり（または #doc と並べて）に付けると、表示でその文書を前に出す（番号の小さい順。番号のない #doc はその後ろに原稿の順で）</td></tr><tr><td><kbd>#sec1〜#sec99</kbd></td><td>#sec の代わり（または #sec と並べて）に付けると、文書の中でその節を前に出す（同じ段の節どうしで番号の小さい順。前書きの段落は動かさない。節番号も並べ替えた順）</td></tr><tr><td><kbd>sec-ref</kbd></td><td>{ref:} で節を参照したときの書き方。%n が節番号（1.4 など）、%t が見出し。例：sec-ref: §%n → §1.4 ／ %n節 → 1.4節 ／ Section %n → Section 1.4。既定は %n（番号だけ）。「ページ設定」の「節の参照」でも選べる</td></tr><tr><td><kbd>sec-ref-1 ／ sec-ref-2 …</kbd></td><td>その段の節だけ書き方を変える（1＝いちばん上の #sec）。例：sec-ref-1: 第%n章 と sec-ref: %n節 で「第2章」「2.3節」</td></tr><tr><td><kbd>sec-refs</kbd></td><td>{ref:a,b} や {ref:a~b} でまとめて参照したときの形。例：§§%n → §§1, 2 ／ §§1–3。書かなければ §→§§、Section→Sections、%n節→「1, 2節」のように自動で作る。{refn:x} はいつも番号だけ</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・sec-ref（§%n など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
+      <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む（#flow #evenly なら必ず均等幅）／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（既定を打ち消す）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#ex{A}</kbd></td><td>番号 (1) や a. の代わりに { } の中の文字列をそのまま使う（番号は数えない。参照もその文字列で出る）</td></tr><tr><td><kbd>#flow #evenly（#ex なしのbullet）</kbd></td><td>その子の例文 (17) (18) … を横に並べる。#flow #evenly は数だけの均等な列、#cols2・#cols3 は列の数を決める、#flow だけなら長さなりに流す。親のbulletには何も書かずタグだけにする</td></tr><tr><td><kbd>#exn</kbd></td><td>番号を数えない例文。表示では次の #ex と同じ番号（(1) の後の #exn はいくつ並べても (2)、次の #ex も (2)）。子の #exn も a. b. を数えない。参照すると警告。一時的に外したい例文用（完了にした #ex は番号を取ったまま、参照もできる）</td></tr><tr><td><kbd>#doc1〜#doc99</kbd></td><td>#doc の代わり（または #doc と並べて）に付けると、表示でその文書を前に出す（番号の小さい順。番号のない #doc はその後ろに原稿の順で）</td></tr><tr><td><kbd>#sec1〜#sec99</kbd></td><td>#sec の代わり（または #sec と並べて）に付けると、文書の中でその節を前に出す（同じ段の節どうしで番号の小さい順。前書きの段落は動かさない。節番号も並べ替えた順）</td></tr><tr><td><kbd>sec-ref</kbd></td><td>{ref:} で節を参照したときの書き方。%n が節番号（1.4 など）、%t が見出し。例：sec-ref: §%n → §1.4 ／ %n節 → 1.4節 ／ Section %n → Section 1.4。既定は %n（番号だけ）。「ページ設定」の「節の参照」でも選べる</td></tr><tr><td><kbd>sec-ref-1 ／ sec-ref-2 …</kbd></td><td>その段の節だけ書き方を変える（1＝いちばん上の #sec）。例：sec-ref-1: 第%n章 と sec-ref: %n節 で「第2章」「2.3節」</td></tr><tr><td><kbd>sec-refs</kbd></td><td>{ref:a,b} や {ref:a~b} でまとめて参照したときの形。例：§§%n → §§1, 2 ／ §§1–3。書かなければ §→§§、Section→Sections、%n節→「1, 2節」のように自動で作る。{refn:x} はいつも番号だけ</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・sec-ref（§%n など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
       <h4>覚え書き：日付（Workflowyの日付タグ）</h4><table><tr><td><kbd>12/26 ・ 2026-12-26 ・ 12月26日</kbd></td><td>打つとすぐ下に候補が出る。Tab（か候補を押す）でWorkflowyと同じ日付タグに（Workflowyで開くと日付として働く）。Esc でそのまま</td></tr><tr><td><kbd>today ・ tomorrow ・ fri ・ this fri ・ next tue ・ last mon</kbd></td><td>曜日だけならこれから来るその曜日、this は今週、next は来週、last は先週（週は月曜から）</td></tr><tr><td><kbd>今日 ・ 明日 ・ 昨日 ・ 来週火曜 ・ 今週の金曜日</kbd></td><td>日本語でも同じ</td></tr></table>
       <h4>覚え書き：脚注</h4><table><tr><td><kbd>- 本文の文。<br>&nbsp;&nbsp;- 脚注の中身 #fn</kbd></td><td>子のbulletに #fn を付けると脚注になり、親の文の末尾に番号が付く（例文の行の子でも同じ）</td></tr><tr><td><kbd>#fnmark（#footnotemark）</kbd></td><td>文の好きな位置に番号だけを置く（例文の中でも）。中身は書かない</td></tr><tr><td><kbd>#fntext（#footnotetext）</kbd></td><td>そのbulletの中身が、まだ中身のない #fnmark の脚注になる（前から順に1つずつ対応。本文には出ない）。置き場所はどこでもよい</td></tr><tr><td><kbd>#acknowledgmentsfn</kbd></td><td>謝辞を「*」の脚注にする（タイトルに付く）</td></tr></table>
       <h4>覚え書き：[J-1] のような通し番号（仮説・一般化など）</h4><table><tr><td><kbd>#HBJ-</kbd></td><td>[J-1]、[J-2]… と角かっこで通し番号（B = bracket）</td></tr><tr><td><kbd>#HPJ-</kbd></td><td>(J-1)、(J-2)… と丸かっこで（P = parenthesis）</td></tr><tr><td><kbd>#HJ-</kbd></td><td>J-1、J-2… とかっこなしで</td></tr><tr><td><kbd>#HB</kbd></td><td>接頭辞なし：[1]、[2]…</td></tr><tr><td><kbd>#HBBJ- ／ #HPBJ-</kbd></td><td>かっこの印の後ろにもう1つ B を足すと、番号を太字で：<b>[J-1]</b>、<b>(J-1)</b>（数は #HBJ- と通しで数える）</td></tr><tr><td><kbd>#HBG- {lbl:x}</kbd></td><td>「J-」の部分は英数字＋「-」なら何でもよく、接頭辞ごとに別々に 1, 2, 3… と数える。{lbl:x} を付ければ {ref:x} で [G-1]、{refn:x} で G-1 と参照できる</td></tr><tr><td><kbd>#HBB{u1}- {lbl:c1}</kbd></td><td>接頭辞に {ラベル}- と書くと、その仮説の番号が接頭辞になる（系・corollary 用）。[U-1] に {lbl:u1} があれば [U-1-1]、[U-1-2]…（親ごとに文書の上から数える）。系の系は #HBB{c1}- で [U-1-1-1]。かっこ・太字はこの行の印で決まる</td></tr><tr><td><kbd>{hyplist:U,J,E}</kbd></td><td>#H で番号を付けた仮説の一覧（付録用）。接頭辞 U・J・E の順に、番号の順（U-1、U-1-1、U-2、U-2-1、U-3…）で、中身の文といっしょに並べる。{hyplist} だけなら文書に出てくる順の接頭辞すべて。{hyplist:U,J|仮説一覧} で題を付ける。1つのbulletに単独で書く</td></tr></table>
@@ -1717,6 +1722,24 @@ function compileOne(tree, opts) {
         blocks.push({ type: "table", caption: inf.text, rows, grid: inf.tags.has("grid"), evenly: inf.tags.has("evenly"), min: c.line, max: c.lastLine });
         continue;
       }
+      // 例文そのものを横に並べる：#ex を付けないbulletに #flow #evenly（または #flow・#cols2・#cols3）だけを書き、
+      // その子に (17) (18) … の #ex を置く。子は1つの段組みの中に並ぶ
+      {
+        const colsT = [...inf.tags].map(t => t.match(/^cols(\d)$/)).find(Boolean);
+        if (!inf.tags.has("ex") && !inf.tags.has("sec") && !String(inf.text || "").trim() && (inf.tags.has("flow") || colsT || inf.tags.has("auto"))) {
+          flush();
+          const start = blocks.length;
+          walk(c, depth); flush();
+          const sub = blocks.slice(start);
+          if (sub.length >= 2) {
+            const n = colsT ? +colsT[1] : sub.length;
+            const kind = colsT || inf.tags.has("evenly") || inf.tags.has("auto") ? "cols" : "flow";
+            blocks[start].rowOpen = { kind, n: Math.max(2, n) };
+            blocks[blocks.length - 1].rowClose = true;
+          }
+          continue;
+        }
+      }
       // 見出しの大きさだけを指定する（番号なし）
       const phc = inf.tags.has("title") ? "title" : inf.tags.has("h1") ? "h1" : inf.tags.has("h2") ? "h2" : inf.tags.has("h3") ? "h3" : null;
       if (phc && !inf.tags.has("sec")) {
@@ -2241,6 +2264,7 @@ function compileOne(tree, opts) {
   let prevType = null;
   for (const b of blocks) {
     const afterEx = prevType === "ex" || prevType === "rep"; prevType = b.type;
+    if (b.rowOpen) html += b.rowOpen.kind === "cols" ? `<div class="ex-row ex-row-cols" style="--cols:${b.rowOpen.n}">` : `<div class="ex-row ex-row-flow">`;
     const at = attrOf(b);
     const before = html.length;
     if (b.type === "quote") {
@@ -2317,6 +2341,7 @@ function compileOne(tree, opts) {
     }
     // 要旨・謝辞・参考文献の中のブロックには印を付ける（書式はCSSで）
     if (b.env && html.length > before) html = html.slice(0, before) + html.slice(before).replace(/^<([a-z0-9]+)/i, `<$1 data-env="${b.env}"`);
+    if (b.rowClose) html += "</div>";
   }
   // 謝辞の脚注（*）：タイトルがなければ最初の見出しか段落に付ける
   if (star && !starUsed) { html = html.replace(/(<(?:h[1-4]|p)\b[^>]*>[\s\S]*?)(<\/(?:h[1-4]|p)>)/, `$1${star}$2`); }
