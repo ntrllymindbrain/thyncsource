@@ -766,7 +766,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.43</div>
+    <div class="ver">v2.44</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -2526,6 +2526,7 @@ function attachPaste(ta) {
   ta.addEventListener("paste", e => {
     got = true;
     if (Date.now() < plainPasteUntil) { plainPasteUntil = 0; return; }  // ⌘⇧V：文字のまま
+    { const ts = thyncClip(e.clipboardData); if (ts !== null) { e.preventDefault(); insertText(ta, ts); return; } }
     const html = e.clipboardData && e.clipboardData.getData("text/html");
     if (!html) return;
     const text = htmlToSource(html);
@@ -2776,6 +2777,7 @@ let plainPasteUntil = 0;
 function wantPlainPaste(e) { return CMD(e) && e.shiftKey && !e.altKey && e.code === "KeyV"; }
 // 貼り付けの中身（1行）：書式付きならタグに直す。⌘⇧V のときは文字だけ
 function inlinePasteText(cd) {
+  if (Date.now() >= plainPasteUntil) { const ts = thyncClip(cd); if (ts !== null) return ts; }
   const plain = cd.getData("text/plain") || "";
   if (Date.now() < plainPasteUntil) return plain;
   const html = cd.getData("text/html");
@@ -4135,9 +4137,9 @@ class OutlineView {
     e.preventDefault();
     const plain = Date.now() < plainPasteUntil;
     plainPasteUntil = 0;
-    let text = null;
+    let text = plain ? null : thyncClip(cd); // thyncSource の表示からコピーしたもの：原稿の形で貼る
     const html = cd.getData("text/html");
-    if (html && !plain) text = htmlToSource(html);
+    if (text === null && html && !plain) text = htmlToSource(html);
     const s0 = ta.selectionStart, s1 = ta.selectionEnd, i0 = this.active;
     // 貼る中の {lbl:…} が原稿のラベルと重なるときは、振り替えるか聞く
     const fix = async t => {
@@ -6644,6 +6646,68 @@ function paperSelectionSource() {
 }
 
 let pendingCopy = null, copySeen = false;
+// 表示からのコピー：ほかの文書へは「見えているとおりの文字」（参照は (11) や [U-2-1] のまま）で渡し、
+// thyncSource の中へ貼るときだけ原稿の形（{ref:…} などの入った箇条書き）を使う
+const THYNC_MIME = "application/x-thyncsource";
+let lastPaperCopy = null;
+const nlNorm = t => String(t || "").replace(/\r\n?/g, "\n").replace(/\s+$/, "");
+function thyncClip(cd) {
+  if (!cd) return null;
+  try { const t = cd.getData(THYNC_MIME); if (t) return t; } catch (_) {}
+  const p = cd.getData("text/plain") || "";
+  if (lastPaperCopy && p && nlNorm(p) === nlNorm(lastPaperCopy.text)) return lastPaperCopy.src;
+  return null;
+}
+// 選んだ範囲を、画面に見えているとおりの文字と、書式を落とした HTML にする
+function paperSelectionDisplay() {
+  const sel = window.getSelection && window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const pg = $("pages");
+  const r0 = sel.getRangeAt(0);
+  if (!paper.contains(r0.commonAncestorContainer) && !(pg && pg.contains(r0.commonAncestorContainer))) return null;
+  const box = document.createElement("div");
+  for (let k = 0; k < sel.rangeCount; k++) box.appendChild(sel.getRangeAt(k).cloneContents());
+  box.querySelectorAll(".pub-bar, .pub-btn, script, style, [hidden], .pagedjs_margin-content, .bn-ind").forEach(x => x.remove());
+  // 例文番号などのボタンは、ただの文字に
+  box.querySelectorAll("button").forEach(b => { const sp = document.createElement("span"); sp.className = b.className; sp.textContent = b.textContent; b.replaceWith(sp); });
+  // 小型大文字（nom など）は、原稿どおりの大文字に
+  box.querySelectorAll(".sc").forEach(x => { x.textContent = x.textContent.toUpperCase(); x.classList.remove("sc"); });
+  // グロスの語の並びは、原文の行・グロスの行に組み直す（HTML では語をそろえた表に）
+  box.querySelectorAll(".gl-words").forEach(gw => {
+    const ws = [...gw.querySelectorAll(".gl-w")];
+    const cell = (w, sel) => { const x = w.querySelector(sel); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
+    const tb = document.createElement("table"); tb.className = "cp-gl";
+    for (const sel of [".gl-src", ".gl-gl"]) { const tr = document.createElement("tr"); ws.forEach(w => { const td = document.createElement("td"); td.textContent = cell(w, sel); tr.appendChild(td); }); tb.appendChild(tr); }
+    const right = gw.querySelector(".gl-right"); if (right) { const r = document.createElement("div"); r.textContent = right.textContent; tb.after(r); }
+    gw.replaceWith(tb);
+  });
+  const blockSel = "p,h1,h2,h3,h4,h5,h6,div,li,tr,blockquote,figure,figcaption,nav,section";
+  const toText = node => {
+    if (node.nodeType === 3) return node.nodeValue.replace(/\s+/g, " ");
+    if (node.nodeType !== 1) return "";
+    const el = node;
+    if (el.tagName === "BR") return "\n";
+    if (el.matches("table.cp-gl")) return [...el.rows].map(r => [...r.cells].map(c => c.textContent).join(" ")).join("\n") + "\n";
+    if (el.matches(".ex")) {
+      const num = el.querySelector(":scope > .ex-num"), body = el.querySelector(":scope > .ex-body");
+      const head = num ? num.textContent.trim() : "";
+      const inner = (body ? toText(body) : [...el.childNodes].filter(x => x !== num).map(toText).join("")).replace(/\n+$/, "").split("\n").map(l => l.trim()).filter(l => l);
+      return (head ? head + "\t" : "") + inner.join("\n" + (head ? "\t" : "")) + "\n";
+    }
+    if (el.matches(".ex-item")) { const t = [...el.childNodes].map(toText).join("").replace(/\s+/g, " ").trim(); return t + "\n"; }
+    if (el.matches(".ex-num, .ex-letter, .secnum")) return el.textContent.trim() + " ";
+    const inner = [...el.childNodes].map(toText).join("");
+    if (el.matches(blockSel)) return inner.replace(/^ +| +$/gm, "").replace(/\n*$/, "") + "\n";
+    return inner;
+  };
+  const text = [...box.childNodes].map(toText).join("").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  box.querySelectorAll("*").forEach(el => { for (const a of [...el.attributes]) if (!/^(href|colspan|rowspan)$/.test(a.name)) el.removeAttribute(a.name); });
+  box.querySelectorAll("a").forEach(a => { if (!/^https?:/.test(a.getAttribute("href") || "")) { const sp = document.createElement("span"); sp.append(...a.childNodes); a.replaceWith(sp); } });
+  box.querySelectorAll("table").forEach(t => t.setAttribute("style", "border-collapse:collapse"));
+  box.querySelectorAll("td").forEach(t => t.setAttribute("style", "padding:0 .8em 0 0"));
+  const html = box.innerHTML;
+  return text ? { text, html } : null;
+}
 function onCopy(e) {
   copySeen = true;
   if (pendingCopy !== null) {
@@ -6652,8 +6716,14 @@ function onCopy(e) {
   }
   const t = e.target;
   if (isTA(t)) { addClip(t.value.slice(t.selectionStart, t.selectionEnd)); return; }
-  const s = paperSelectionSource();
-  if (s && e.clipboardData) { e.clipboardData.setData("text/plain", s.text); e.preventDefault(); addClip(s.text); return; }
+  const s = paperSelectionSource(), d = paperSelectionDisplay();
+  if ((s || d) && e.clipboardData) {
+    const text = d ? d.text : s.text;
+    e.clipboardData.setData("text/plain", text);
+    if (d) e.clipboardData.setData("text/html", d.html);
+    if (s) { try { e.clipboardData.setData(THYNC_MIME, s.text); } catch (_) {} lastPaperCopy = { text, src: s.text }; }
+    e.preventDefault(); addClip(s ? s.text : text); return;
+  }
   addClip(String(window.getSelection ? window.getSelection() : ""));
 }
 document.addEventListener("copy", onCopy);
@@ -6689,7 +6759,7 @@ window.addEventListener("keydown", e => {
   if (e.code === "KeyX") { e.preventDefault(); cutFromPaper(); return; }
   addClip(s.text);
   copySeen = false;
-  setTimeout(() => { if (!copySeen && navigator.clipboard) navigator.clipboard.writeText(s.text).catch(() => {}); }, 0);
+  setTimeout(() => { if (!copySeen && navigator.clipboard) { const d = paperSelectionDisplay(), t = d ? d.text : s.text; lastPaperCopy = { text: t, src: s.text }; navigator.clipboard.writeText(t).catch(() => {}); } }, 0);
 }, true);
 
 function renderClips() {
