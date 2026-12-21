@@ -771,7 +771,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.48</div>
+    <div class="ver">v2.49</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1210,26 +1210,46 @@ function dgTree(raw) {
   if (dgCache.has(key)) return dgCache.get(key);
   let r;
   try {
-    const tree = D.parseTree(text);
+    // v0.3.0：木の後ろの \linestyle・\treesize・枝の太さも読む。移動の矢印（~tag）も本体と同じ形で描く
+    const doc = D.parseDocument ? D.parseDocument(text) : { tree: D.parseTree(text) };
+    const tree = doc.tree, bw = doc.branchWidthPt || 1, lineStyles = doc.lineStyles;
+    const sx = (doc.treeSize && doc.treeSize.width) || 1, sy = (doc.treeSize && doc.treeSize.height) || 1;
     if (!dgCtx) dgCtx = document.createElement("canvas").getContext("2d");
-    const fs = 16, f = v => +v.toFixed(2);
+    const fs = 16, f = v => +v.toFixed(2), PX = 4 / 3;
     const measureText = (t, size) => { dgCtx.font = `${size}px ${font}`; return dgCtx.measureText(t).width; };
-    const o = { ...D.defaultLayoutOptions, fontSize: fs, measureText };
+    const o = { ...D.defaultLayoutOptions, fontSize: fs, measureText, branchWidthPt: bw };
     const L = D.layoutTree(tree, o);
+    const X = n => n.x * sx, Y = n => n.y * sy;
+    const top = n => (n.node.label || []).length ? Y(n) + fs + o.labelGap : Y(n);
+    const strokeAttr = (wpt, type) => { const w = wpt * PX, da = D.dashArray ? D.dashArray(type, w) : ""; return ` stroke-width="${f(w)}"${da ? ` stroke-dasharray="${da}"` : ""}${type === "dotted" ? ' stroke-linecap="round"' : ""}`; };
     let lines = "", texts = "";
     (function draw(n) {
       const lab = n.node.label || [];
-      if (lab.length) texts += `<text x="${f(n.x)}" y="${f(n.y + fs)}">${dgSegs(lab, fs)}</text>`;
-      const top = lab.length ? n.y + fs + o.labelGap : n.y;
+      if (lab.length) texts += `<text x="${f(X(n))}" y="${f(Y(n) + fs)}">${dgSegs(lab, fs)}</text>`;
       if (n.node.isTriangle) {
-        const b = top + o.triangleHeight, h = n.width / 2;
-        lines += `<path d="M${f(n.x)} ${f(top)}L${f(n.x - h)} ${f(b)}H${f(n.x + h)}Z"/>`;
-        if (n.node.triangleYield) texts += `<text x="${f(n.x)}" y="${f(b + fs)}">${dgSegs(n.node.triangleYield, fs)}</text>`;
+        const st = D.branchStyleOf ? D.branchStyleOf(n.node, 0, bw) : { widthPt: bw, lineType: "solid" };
+        const t0 = top(n), bt = Y(n) + o.rowHeight * sy, h = n.width / 2;
+        if (st.lineType !== "none") lines += `<path d="M${f(X(n))} ${f(t0)}L${f(X(n) - h)} ${f(bt)}H${f(X(n) + h)}Z"${strokeAttr(st.widthPt, st.lineType)}/>`;
+        if (n.node.triangleYield) texts += `<text x="${f(X(n))}" y="${f(bt + fs)}">${dgSegs(n.node.triangleYield, fs)}</text>`;
       }
-      for (const c of n.children) { lines += `<path d="M${f(n.x)} ${f(top)}L${f(c.x)} ${f(c.y)}"/>`; draw(c); }
+      for (const c of n.children) draw(c);
     })(L.root);
-    const pad = 2, W = L.width + pad * 2, H = L.height + pad * 2;
-    r = { html: `<span class="dg-tree"><svg viewBox="${-pad} ${-pad} ${f(W)} ${f(H)}" width="${f(W / fs)}em" height="${f(H / fs)}em" role="img" aria-label="${esc("樹形図 " + text)}"><g fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">${lines}</g><g fill="currentColor" stroke="none" text-anchor="middle" font-size="${fs}" style="white-space:pre">${texts}</g></svg></span>` };
+    // 枝：branchLines のとおりに（太さ・破線・点線、none で伸ばした枝もここでまとまっている）
+    const br = D.branchLines ? D.branchLines(L.root, bw) : [];
+    for (const { from, to, widthPt, lineType } of br) lines += `<path d="M${f(X(from))} ${f(top(from))}L${f(X(to))} ${f(Y(to))}"${strokeAttr(widthPt, lineType)}/>`;
+    // 移動の矢印
+    let arrows = "", marker = "";
+    const conns = D.detectConnectors ? D.detectConnectors(tree) : [];
+    if (conns.length && D.arrowDrawings) {
+      for (const { d, style } of D.arrowDrawings(L, conns, o, lineStyles, sx, sy)) {
+        const w = style.widthPx || PX, da = D.dashArray && style.lineType ? D.dashArray(style.lineType, w) : "";
+        arrows += `<path d="${d}" stroke-width="${f(w)}"${da ? ` stroke-dasharray="${da}"` : ""}${style.headTo === "arrow" ? ' marker-end="url(#dg-ah)"' : ""}${style.headFrom === "arrow" ? ' marker-start="url(#dg-ah)"' : ""}/>`;
+      }
+      marker = `<defs><marker id="dg-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/></marker></defs>`;
+    }
+    const bb = D.figureBounds ? D.figureBounds(L, conns, o, lineStyles, sx, sy) : { minX: 0, minY: 0, maxX: L.width, maxY: L.height };
+    const pad = 2, x0 = bb.minX - pad, y0 = bb.minY - pad, W = bb.maxX - bb.minX + pad * 2, H = bb.maxY - bb.minY + pad * 2;
+    r = { html: `<span class="dg-tree"><svg viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(H)}" width="${f(W / fs)}em" height="${f(H / fs)}em" role="img" aria-label="${esc("樹形図 " + text)}">${marker}<g fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">${lines}${arrows}</g><g fill="currentColor" stroke="none" text-anchor="middle" font-size="${fs}" style="white-space:pre">${texts}</g></svg></span>` };
   } catch (e) {
     const msg = e && e.name === "ParseError" ? `${(e.position | 0) + 1}文字目：${e.message}` : String(e && e.message || e);
     r = { html: `<span class="dg-err" title="${esc(text)}">樹形図の書き方に誤りがあります（${esc(msg)}）</span>`, error: `書き方に誤りがあります（${msg}）。` };
@@ -9255,7 +9275,7 @@ let posRestoredTwice = false;
 </script>
 <script type="module">
 // 樹形図の部品 dendrograph-core（MIT License, https://github.com/mugeikug/dendrograph）。新しい版は、ファイルを足してここの版番号を変える
-try { window.DG = await import("./dendrograph-core-0.1.0.js"); } catch (e) { window.DG_FAIL = String(e && e.message || e); }
+try { window.DG = await import("./dendrograph-core-0.3.0.js"); } catch (e) { window.DG_FAIL = String(e && e.message || e); }
 dispatchEvent(new Event("dg-ready"));
 </script>
 </body>
