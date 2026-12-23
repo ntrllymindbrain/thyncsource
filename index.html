@@ -622,6 +622,7 @@ textarea.ov-ta { display: block; width: 100%; min-height: 1.6em; border: none; b
 /* 脚注の中の例文：番号は脚注の中だけで (i) (ii) … */
 .fns .ex, .fn-inline .ex, .pfn .ex { margin: .35em 0 .35em; font-size: 1em; }
 .fn-cont { margin-top: .2em; }
+.hyp[data-exline] { cursor: pointer; }
 .hyp-b { font-weight: 700; }
 .term-note { margin: 1.6em 0 .6em; padding: .5em .8em; border-top: 2px dashed var(--warn); color: var(--warn); font: 12px/1.5 var(--font-ui); }
 .paper.paged .term-note { display: none; }
@@ -771,7 +772,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.50</div>
+    <div class="ver">v2.51</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -782,6 +783,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
     </div>
     <div class="spacer"></div>
     <label class="chk" for="hide-done" title="完了したbulletを箇条書きの欄で隠す（表示・PDFには出ます。中のラベルも参照できます）"><input type="checkbox" id="hide-done">完了ノードを隠す</label>
+    <label class="chk" for="ref-click" title="表示の例文番号・a. b.・[U-1] などの仮説の番号をクリックすると、書いている所に {ref:…} を入れる（書いていないときはコピーする）"><input type="checkbox" id="ref-click">番号クリックで参照</label>
     <label class="chk" for="show-tags" title="表示に #タグ・@タグを出す（#sec などの記法のタグは出しません）"><input type="checkbox" id="show-tags">タグを表示</label>
     <button id="btn-wf" type="button" aria-expanded="false">Workflowy接続</button>
     <a class="btn-link" id="btn-manual" href="https://claude.ai/artifact/WohQ54bbMg7rzVXwdXisrX" target="_blank" rel="noopener" title="記法とショートカットの仕様書（別のタブで開きます）">マニュアル</a>
@@ -1450,7 +1452,7 @@ function compileOne(tree, opts) {
     const pm = prefix.match(/^\{([^{}\s]+)\}-$/);
     const key = "h" + hypShow.size;
     const id = uid();
-    const h = { style, n, prefix, parent: pm ? pm[1] : null, id, bold, line: inf.line, text, order: hypShow.size };
+    const h = { style, n, prefix, parent: pm ? pm[1] : null, id, bold, line: inf.line, text, order: hypShow.size, lbl: inf.labels[0] || "" };
     hypShow.set(key, h);
     inf.labels.forEach(l => defLabel(l, { kind: "hyp", h, id, ex }, inf.line));
     return `{hyp:${key}} ` + text;
@@ -2199,7 +2201,7 @@ function compileOne(tree, opts) {
         case "j": return esc(arg);
         case "cite": return `<span class="cite">[${esc(arg)}]</span>`;
         case "mirror": return `<span class="mir" title="ミラー：${esc(arg)}">◇</span>`;
-        case "hyp": { const hs = hypShow.get(arg); return hs ? `<span class="hyp${hs.bold ? " hyp-b" : ""}" id="${hs.id}">${esc(hypShown(hs))}</span>` : ""; }
+        case "hyp": { const hs = hypShow.get(arg); return hs ? `<span class="hyp${hs.bold ? " hyp-b" : ""}" id="${hs.id}" data-exline="${hs.line}" data-hyp="1" data-path="" data-ref="${esc(hs.lbl)}" title="クリックで参照を入れる／コピーする">${esc(hypShown(hs))}</span>` : ""; }
         case "exref": {
           const r = labels.get(arg.trim());
           if (r && r.kind === "hyp") { if (!r.ex) { warn(`「${arg.trim()}」は例文の中にありません。`); return bad(arg); } return link({ id: r.ex.id, sub: r.ex.sub }, esc(fmt(r.ex.num + subStr(r.ex.sub)))); }
@@ -2547,6 +2549,8 @@ src.addEventListener("input", () => {
   if (!imkBusy) imkNoteEdit(src.value.slice(0, src.selectionStart).split("\n").length - 1);
 });
 // 「完了ノードを隠す」：既定はオフ。切り替えたら覚えておく
+$("ref-click").checked = refClickOn();
+$("ref-click").addEventListener("change", () => { store.set("thync.refclick", $("ref-click").checked ? "1" : "0"); toast($("ref-click").checked ? "番号をクリックすると参照を入れます" : "番号をクリックしても参照を入れません"); });
 $("hide-done").checked = store.get("thync.hidedone") === "1";
 $("hide-done").addEventListener("change", () => { store.set("thync.hidedone", $("hide-done").checked ? "1" : "0"); try { lpOv.render(); } catch (_) {} });
 $("show-tags").checked = store.get("thync.showtags") === "1";
@@ -4846,7 +4850,7 @@ function extendEditor(ed, r) {
 paper.addEventListener("mousedown", e => {
   if (e.target.closest(".inline-edit")) return;
   // 例文番号を押しても編集欄からカーソルが外れないようにする
-  if (e.target.closest("[data-exline],[data-fn],.mir-mark") && editors.length) { e.preventDefault(); return; }
+  if (e.target.closest("[data-exline],[data-fn],.mir-mark") && (editors.length || isTA(document.activeElement))) { e.preventDefault(); return; }
   if (e.shiftKey && editors.length && e.target.closest("[data-b]")) e.preventDefault();
 });
 paper.addEventListener("dblclick", e => {
@@ -4945,10 +4949,9 @@ function autoLabel(line) {
   let lbl;
   do { lbl = "ex-" + Math.random().toString(36).slice(2, 5); } while (src.value.includes(`{lbl:${lbl}}`));
   const before = all[line];
-  all[line] = before.replace(/(^|\s)#ex(?=\s|$)/, m => `${m} {lbl:${lbl}}`);
+  all[line] = before.replace(/(^|\s)#exn?(?=\s|$)/, m => `${m} {lbl:${lbl}}`);
   if (all[line] === before) return null;
-  src.value = all.join("\n");
-  store.set("thync.src", src.value);
+  setSrcLine(line, all[line]); // 編集欄（箇条書き）にも同じ変更を入れる
   return lbl;
 }
 async function copyText(text) {
@@ -4961,8 +4964,19 @@ async function copyText(text) {
     const ok = document.execCommand("copy"); t.remove(); return ok;
   } catch (e) { return false; }
 }
+// 編集中の欄（表示をクリックしてカーソルが外れても、そこへ入れられるように覚えておく）
+let lastEditTA = null, lastEditSel = null;
+document.addEventListener("focusin", e => { const t = e.target; if (isTA(t) && t.closest(".app") && t.id !== "fp-q") lastEditTA = t; });
+document.addEventListener("selectionchange", () => { const t = document.activeElement; if (t && t === lastEditTA) { try { lastEditSel = [t.selectionStart, t.selectionEnd]; } catch (_) {} } });
+function refClickOn() { return store.get("thync.refclick") !== "0"; }
 async function refFromNumber(btn) {
+  if (!refClickOn()) return;
   let ref = btn.dataset.ref, labeled = false;
+  if (!ref && btn.dataset.hyp) {
+    const lbl = ensureLabel(+btn.dataset.exline);
+    if (!lbl) { toast("この仮説にラベルを付けられませんでした。"); return; }
+    ref = lbl; labeled = true;
+  }
   if (!ref) {
     const lbl = autoLabel(+btn.dataset.exline);
     if (!lbl) { toast("この例文にラベルを付けられませんでした。"); return; }
@@ -4971,7 +4985,12 @@ async function refFromNumber(btn) {
   }
   const text = `{ref:${ref}}`;
   const ae = document.activeElement;
-  const target = isTA(ae) && ae.closest(".app") && ae.id !== "fp-q" ? ae : null;
+  let target = isTA(ae) && ae.closest(".app") && ae.id !== "fp-q" ? ae : null;
+  // カーソルが外れていても、さっきまで書いていた欄がまだあれば、そこの元の位置へ入れる
+  if (!target && lastEditTA && lastEditTA.isConnected) {
+    target = lastEditTA;
+    try { target.focus({ preventScroll: true }); if (lastEditSel) target.setSelectionRange(lastEditSel[0], lastEditSel[1]); } catch (_) {}
+  }
   if (target) {
     insertText(target, text);
     toast(labeled ? `ラベルを付けて ${text} を入れました` : `${text} を入れました`);
