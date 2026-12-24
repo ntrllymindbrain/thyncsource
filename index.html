@@ -772,7 +772,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.53</div>
+    <div class="ver">v2.54</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -3525,6 +3525,21 @@ class OutlineView {
     return null;
   }
   end(i) { const lv = this.items[i].lv; let j = i; while (j + 1 < this.items.length && this.items[j + 1].lv > lv) j++; return j; }
+  // ミラーを切り離す（Workflowy の Detach mirror）：{mirror:x} の行を、元のbulletとその子の、独立したコピーに置き換える。
+  // コピーからはラベル {lbl:…} を外す（同じラベルが2つにならないように。参照は元のbulletを指したまま）
+  detachMirror(i) {
+    const ms = this.mirrorOf(i); if (!ms) return false;
+    const L = srcLines(), ind = indentOf(L[ms.li]);
+    let z = ms.li;
+    for (let k = ms.li + 1; k < L.length; k++) { if (!L[k].trim()) continue; if (indentOf(L[k]) <= ind) break; z = k; }
+    const r = textToItems(L.slice(ms.li, z + 1).join("\n"));
+    if (!r.items.length) return false;
+    const lv0 = r.items[0].lv, d = this.items[i].lv - lv0;
+    const copies = r.items.map(it => ({ ...it, lv: it.lv + d, text: String(it.text || "").replace(/\s*\{lbl:[^}]*\}/g, "").replace(/^\s+/, "") }));
+    this.structural(() => { this.items.splice(i, 1, ...copies); }, { i, c: 0 });
+    toast(`ミラーを切り離しました（${copies.length} 行のコピー）。元のbulletとは別々に直せます`);
+    return true;
+  }
   // i 番のbulletを含む、いちばん近い #sec（なければ -1）
   secOf(i) {
     let lv = this.items[i].lv;
@@ -9188,6 +9203,8 @@ document.addEventListener("contextmenu", e => {
     ["このbulletにズーム", () => zoomTo(line)]
   ];
   // 左の編集欄のbulletなら：それを含む #sec の最後へ移す
+  if (row.closest("#lp-ov") && row.dataset.i !== undefined && lpOv.mirrorOf(+row.dataset.i))
+    items.push(null, ["ミラーを切り離す（独立したコピーにする）", () => lpOv.detachMirror(+row.dataset.i)]);
   if (row.closest("#lp-ov") && row.dataset.i !== undefined && lpOv.secOf(+row.dataset.i) >= 0)
     items.push(null, ["#sec の終わりまで移動", () => lpOv.moveToSecEnd(+row.dataset.i)]);
   const m = document.createElement("div"); m.className = "ctx-menu"; m.setAttribute("role", "menu");
