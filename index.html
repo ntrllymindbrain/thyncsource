@@ -772,7 +772,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.54</div>
+    <div class="ver">v2.55</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -867,7 +867,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
     <div class="dialog" role="dialog" aria-labelledby="ask-title">
       <h3 id="ask-title"></h3>
       <p class="hint" id="ask-body"></p>
-      <div class="wf-acts end"><button type="button" id="ask-no"></button><button type="button" id="ask-yes" class="primary"></button></div>
+      <div class="wf-acts end"><button type="button" id="ask-cancel" hidden></button><button type="button" id="ask-no"></button><button type="button" id="ask-yes" class="primary"></button></div>
     </div>
   </div>
   <div class="dialog-back" id="relbl-dlg" hidden>
@@ -3527,7 +3527,7 @@ class OutlineView {
   end(i) { const lv = this.items[i].lv; let j = i; while (j + 1 < this.items.length && this.items[j + 1].lv > lv) j++; return j; }
   // ミラーを切り離す（Workflowy の Detach mirror）：{mirror:x} の行を、元のbulletとその子の、独立したコピーに置き換える。
   // コピーからはラベル {lbl:…} を外す（同じラベルが2つにならないように。参照は元のbulletを指したまま）
-  detachMirror(i) {
+  async detachMirror(i) {
     const ms = this.mirrorOf(i); if (!ms) return false;
     const L = srcLines(), ind = indentOf(L[ms.li]);
     let z = ms.li;
@@ -3535,9 +3535,26 @@ class OutlineView {
     const r = textToItems(L.slice(ms.li, z + 1).join("\n"));
     if (!r.items.length) return false;
     const lv0 = r.items[0].lv, d = this.items[i].lv - lv0;
-    const copies = r.items.map(it => ({ ...it, lv: it.lv + d, text: String(it.text || "").replace(/\s*\{lbl:[^}]*\}/g, "").replace(/^\s+/, "") }));
+    const lbls = [...new Set(r.items.flatMap(it => [...String(it.text || "").matchAll(/\{lbl:([^}\s]+)\}/g)].map(m => m[1])))];
+    let mode = "none";
+    if (lbls.length) {
+      const a = await askChoice("ラベルを振り替えますか？",
+        `切り離すコピーには、ラベルが ${lbls.length} 個あります（${lbls.slice(0, 6).join("、")}${lbls.length > 6 ? " ほか" : ""}）。同じラベルは2つ置けないので、コピーからは外すか、新しいラベルに振り直します。参照 {ref:…} は、外した場合は元のbulletを指したまま、振り直した場合もコピーの外からは元のbulletを指します（コピーの中どうしの参照は新しいラベルに合わせます）。`,
+        "ラベルなしでミラーを切り離す", "ラベルは新たに振り直す", "やめる");
+      if (a === null) return false;
+      mode = a ? "none" : "new";
+      if (i >= this.items.length || !this.mirrorOf(i)) return false; // 聞いている間に変わった
+    }
+    const map = new Map();
+    if (mode === "new") { const used = new Set([...src.value.matchAll(/\{lbl:([^}\s]+)\}/g)].map(m => m[1])); for (const l of lbls) { let n; do { n = newExLabel(-1); } while (used.has(n)); used.add(n); map.set(l, n); } }
+    const fixRefs = t => t.replace(/\{(ref|refn|refwop|rep|repn|reptext(?:-\d+)?|exref):([^}]*)\}/g, (m, k, arg) => `{${k}:` + arg.replace(/[^,~\s.]+(?=[.,~\s]|$)/g, (w, off) => { const prev = arg[off - 1]; return (off === 0 || prev === "," || prev === "~" || /\s/.test(prev)) && map.has(w) ? map.get(w) : w; }) + "}");
+    const copies = r.items.map(it => {
+      let t = String(it.text || "");
+      t = mode === "new" ? fixRefs(t.replace(/\{lbl:([^}\s]+)\}/g, (m, l) => map.has(l) ? `{lbl:${map.get(l)}}` : m)) : t.replace(/\s*\{lbl:[^}]*\}/g, "").replace(/^\s+/, "");
+      return { ...it, lv: it.lv + d, text: t, note: mode === "new" && it.note ? fixRefs(it.note) : it.note };
+    });
     this.structural(() => { this.items.splice(i, 1, ...copies); }, { i, c: 0 });
-    toast(`ミラーを切り離しました（${copies.length} 行のコピー）。元のbulletとは別々に直せます`);
+    toast(mode === "new" ? `ミラーを切り離し、ラベル ${map.size} 個を振り直しました` : `ミラーを切り離しました（${copies.length} 行のコピー）。元のbulletとは別々に直せます`);
     return true;
   }
   // i 番のbulletを含む、いちばん近い #sec（なければ -1）
@@ -8263,14 +8280,16 @@ function markFix(root) {
 
 /* ---------- PDFなどから写した文章の取り込み：(1) a. b. の例文を #ex に、地の文の (1)・(1b) を {ref:} に ---------- */
 // 小さな「はい／いいえ」の小窓
-function askChoice(title, body, yes, no) {
+// cancel を渡すと「やめる」のボタンも出し、それと Esc は null を返す
+function askChoice(title, body, yes, no, cancel) {
   return new Promise(res => {
     $("ask-title").textContent = title; $("ask-body").textContent = body; $("ask-yes").textContent = yes; $("ask-no").textContent = no;
+    $("ask-cancel").hidden = !cancel; if (cancel) $("ask-cancel").textContent = cancel;
     $("ask-dlg").hidden = false; $("ask-yes").focus();
-    const done = v => { $("ask-dlg").hidden = true; $("ask-yes").onclick = $("ask-no").onclick = null; document.removeEventListener("keydown", onKey, true); res(v); };
-    const onKey = e => { if (e.key === "Escape") { e.preventDefault(); done(false); } else if (e.key === "Enter") { e.preventDefault(); done(true); } };
+    const done = v => { $("ask-dlg").hidden = true; $("ask-yes").onclick = $("ask-no").onclick = $("ask-cancel").onclick = null; $("ask-cancel").hidden = true; document.removeEventListener("keydown", onKey, true); res(v); };
+    const onKey = e => { if (e.key === "Escape") { e.preventDefault(); done(cancel ? null : false); } else if (e.key === "Enter") { e.preventDefault(); done(true); } };
     document.addEventListener("keydown", onKey, true);
-    $("ask-yes").onclick = () => done(true); $("ask-no").onclick = () => done(false);
+    $("ask-yes").onclick = () => done(true); $("ask-no").onclick = () => done(false); $("ask-cancel").onclick = () => done(null);
   });
 }
 const PDF_EXNUM = /^\s*[(（]\s*([0-9０-９]{1,3})\s*[)）]\s*(.*)$/;
