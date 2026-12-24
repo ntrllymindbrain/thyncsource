@@ -772,7 +772,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.52</div>
+    <div class="ver">v2.53</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -3525,6 +3525,29 @@ class OutlineView {
     return null;
   }
   end(i) { const lv = this.items[i].lv; let j = i; while (j + 1 < this.items.length && this.items[j + 1].lv > lv) j++; return j; }
+  // i 番のbulletを含む、いちばん近い #sec（なければ -1）
+  secOf(i) {
+    let lv = this.items[i].lv;
+    for (let k = i - 1; k >= 0; k--) { const it = this.items[k]; if (it.lv < lv) { if (/(^|\s)#sec\d{0,2}(?=\s|$)/i.test(it.text)) return k; lv = it.lv; } }
+    return -1;
+  }
+  // i 番のbullet（子も一緒に）を、それを含む #sec の最後へ移す。階層はその #sec の直下にする
+  moveToSecEnd(i) {
+    const k = this.secOf(i); if (k < 0) return false;
+    const j = this.end(i);
+    if (j === this.end(k) && this.items[i].lv === this.items[k].lv + 1) { toast("もうこの節の最後にあります"); return true; }
+    this.structural(() => {
+      const block = this.items.splice(i, j - i + 1);
+      const d = this.items[k].lv + 1 - block[0].lv;
+      block.forEach(it => { it.lv += d; });
+      const at = this.end(k) + 1;
+      this.items.splice(at, 0, ...block);
+      this.movedTo = at;
+    });
+    const sec = String(this.items[k].text).replace(/(^|\s)[#@][^\s]+/g, "").replace(/\{[a-z]+:[^}]*\}/g, "").trim().slice(0, 24);
+    toast(`「${sec || "この節"}」の最後へ移しました`);
+    return true;
+  }
   hasKids(i) { return i + 1 < this.items.length && this.items[i + 1].lv > this.items[i].lv; }
   key(i) { return this.items[i].text.trim(); }
   isCollapsed(i) { return (this.hasKids(i) || (/^\{mirror:/.test(this.key(i)) && this.mirKids(i) > 0)) && collapsedKeys.has(this.key(i)); }
@@ -9164,6 +9187,9 @@ document.addEventListener("contextmenu", e => {
     ["表示でこの場所へ", () => revealInView(line)],
     ["このbulletにズーム", () => zoomTo(line)]
   ];
+  // 左の編集欄のbulletなら：それを含む #sec の最後へ移す
+  if (row.closest("#lp-ov") && row.dataset.i !== undefined && lpOv.secOf(+row.dataset.i) >= 0)
+    items.push(null, ["#sec の終わりまで移動", () => lpOv.moveToSecEnd(+row.dataset.i)]);
   const m = document.createElement("div"); m.className = "ctx-menu"; m.setAttribute("role", "menu");
   m.innerHTML = items.map((it, k) => it ? `<button type="button" role="menuitem" data-k="${k}">${esc(it[0])}</button>` : `<hr>`).join("") +
     (dirty ? `<div class="ctx-note">未保存の変更があります。Workflowy側はまだ古い内容です</div>` : "") + (!wf ? `<div class="ctx-note">Workflowyにつないでいません</div>` : "");
