@@ -772,7 +772,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.51</div>
+    <div class="ver">v2.52</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1202,6 +1202,26 @@ function dgSegs(segs, fs) {
   }
   return out;
 }
+// ラベル1つ分の <text>。空白（\quad など）やはみ出し（\rlap）があるラベルは、部品の placeSegments で断片ごとに置く（v0.6.0）
+function dgLabel(D, segs, x, y, o) {
+  const fs = o.fontSize;
+  if (D.hasPlacedParts && D.placeSegments && D.hasPlacedParts(segs)) {
+    const { lefts } = D.placeSegments(segs, o, !segs.some(g => g.script === "math"));
+    let out = "";
+    segs.forEach((g, i) => {
+      if (g.space || !g.text) return;
+      let off = 0, size = fs, st = "";
+      if (g.script === "sub") { off = fs * .28; size = fs * .68; }
+      else if (g.script === "sup") { off = -fs * .42; size = fs * .68; }
+      else if (g.script === "italic" || g.script === "math") st = ' font-style="italic"';
+      else if (g.script === "bold") st = ' font-weight="bold"';
+      if (g.style === "italic") st += ' font-style="italic"'; else if (g.style === "bold") st += ' font-weight="bold"';
+      out += `<text x="${+(x + lefts[i]).toFixed(2)}" y="${+(y + off).toFixed(2)}" text-anchor="start"${size !== fs ? ` font-size="${+size.toFixed(2)}"` : ""}${st}>${esc(g.text)}</text>`;
+    });
+    return out;
+  }
+  return `<text x="${+x.toFixed(2)}" y="${+y.toFixed(2)}">${dgSegs(segs, fs)}</text>`;
+}
 function dgTree(raw) {
   const D = window.DG;
   if (!D) return window.DG_FAIL
@@ -1218,9 +1238,14 @@ function dgTree(raw) {
     const tree = doc.tree, bw = doc.branchWidthPt || 1, lineStyles = doc.lineStyles;
     const sx = (doc.treeSize && doc.treeSize.width) || 1, sy = (doc.treeSize && doc.treeSize.height) || 1;
     if (!dgCtx) dgCtx = document.createElement("canvas").getContext("2d");
-    const fs = 16, f = v => +(+v).toFixed(2), PX = 4 / 3;
-    const measureText = (t, size) => { dgCtx.font = `${size}px ${font}`; return dgCtx.measureText(t).width; };
-    const o = { ...D.defaultLayoutOptions, fontSize: fs, measureText, branchWidthPt: bw, scaleY: sy };
+    const f = v => +(+v).toFixed(2), PX = 4 / 3;
+    // \fontstyle（v0.5.0）：書体・大きさ・色。指定のない図は、原稿の本文と同じ書体で描く
+    const fst = doc.fontStyle && Object.keys(doc.fontStyle).length ? doc.fontStyle : null;
+    const hasFace = !!(fst && (fst.face || fst.cjkFace));
+    const measureText = (t, size, ff) => { dgCtx.font = `${size}px ${hasFace && ff ? ff : font}`; return dgCtx.measureText(t).width; };
+    let o = { ...D.defaultLayoutOptions, fontSize: 16, measureText, branchWidthPt: bw, scaleY: sy };
+    if (fst && D.applyFontStyle) o = { ...D.applyFontStyle(o, fst), measureText, branchWidthPt: bw, scaleY: sy };
+    const fs = o.fontSize, faceCss = hasFace && o.font ? o.font.css : "", txtColor = fst && o.font && o.font.color ? "#" + o.font.color : "currentColor";
     const L = D.layoutTree(tree, o);
     const drop = n => D.dropShift ? D.dropShift(n, sy) || 0 : 0;
     const X = n => n.x * sx, Y = n => n.y * sy + drop(n);
@@ -1249,7 +1274,7 @@ function dgTree(raw) {
         return `<path d="${d}" stroke="${col(color)}"${lineAttr(wpx, type)}${ms ? ` marker-start="${ms}"` : ""}${me ? ` marker-end="${me}"` : ""}/>`;
       }).join("");
     };
-    const labelSvg = lab => lab && lab.segments ? `<text x="${f(lab.center.x)}" y="${f(lab.baselineY)}">${dgSegs(lab.segments, fs)}</text>` : "";
+    const labelSvg = lab => lab && lab.segments ? dgLabel(D, lab.segments, lab.center.x, lab.baselineY, o) : "";
     let back = "", lines = "", over = "", texts = "";
     // \domain：木より後ろに
     if (D.domainShapes) for (const sh of D.domainShapes(L, o, sx, sy)) {
@@ -1262,13 +1287,13 @@ function dgTree(raw) {
     }
     (function draw(n) {
       const lab = n.node.label || [];
-      if (lab.length) texts += `<text x="${f(X(n))}" y="${f(Y(n) + fs)}">${dgSegs(lab, fs)}</text>`;
+      if (lab.length) texts += dgLabel(D, lab, X(n), Y(n) + fs, o);
       if (n.node.isTriangle) {
         const st = D.branchStyleOf ? D.branchStyleOf(n.node, 0, bw) : { widthPt: bw, lineType: "solid" };
         const t0 = top(n), bt = Y(n) - drop(n) + o.rowHeight * sy, h = n.width / 2;
         const per = 2 * Math.hypot(h, bt - t0) + 2 * h;
         if (st.lineType !== "none") lines += `<path d="M${f(X(n))} ${f(t0)}L${f(X(n) - h)} ${f(bt)}H${f(X(n) + h)}Z"${lineAttr(st.widthPt * PX, st.lineType, per, true)}/>`;
-        if (n.node.triangleYield) texts += `<text x="${f(X(n))}" y="${f(bt + fs)}">${dgSegs(n.node.triangleYield, fs)}</text>`;
+        if (n.node.triangleYield) texts += dgLabel(D, n.node.triangleYield, X(n), bt + fs, o);
       }
       if (n.node.roof && D.roofTriangle) {
         const st = D.branchStyleOf ? D.branchStyleOf(n.node, 0, bw) : { widthPt: bw, lineType: "solid" };
@@ -1299,7 +1324,7 @@ function dgTree(raw) {
     const bb = D.figureBounds ? D.figureBounds(L, conns, o, lineStyles, sx, sy) : { minX: 0, minY: 0, maxX: L.width, maxY: L.height };
     const pad = 3, x0 = bb.minX - pad, y0 = bb.minY - pad, W = bb.maxX - bb.minX + pad * 2, H = bb.maxY - bb.minY + pad * 2;
     const defs = markers.size ? `<defs>${[...markers.values()].join("")}</defs>` : "";
-    r = { html: `<span class="dg-tree"><svg viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(H)}" width="${f(W / fs)}em" height="${f(H / fs)}em" role="img" aria-label="${esc("樹形図 " + text)}">${defs}<g>${back}</g><g fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">${lines}${over}</g><g fill="currentColor" stroke="none" text-anchor="middle" font-size="${fs}" style="white-space:pre">${texts}</g></svg></span>` };
+    r = { html: `<span class="dg-tree"><svg viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(H)}" width="${f(W / 16)}em" height="${f(H / 16)}em" role="img" aria-label="${esc("樹形図 " + text)}">${defs}<g>${back}</g><g fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">${lines}${over}</g><g fill="${txtColor}" stroke="none" text-anchor="middle" font-size="${f(fs)}"${faceCss ? ` font-family="${esc(faceCss)}"` : ""} style="white-space:pre">${texts}</g></svg></span>` };
   } catch (e) {
     const msg = e && e.name === "ParseError" ? `${(e.position | 0) + 1}文字目：${e.message}` : String(e && e.message || e);
     r = { html: `<span class="dg-err" title="${esc(text)}">樹形図の書き方に誤りがあります（${esc(msg)}）</span>`, error: `書き方に誤りがあります（${msg}）。` };
@@ -1375,6 +1400,19 @@ function compileOne(tree, opts) {
     if (cache.has(node)) return cache.get(node);
     const tags = new Set(), labels = [];
     let t = node.name || "";
+    // {tree:…} の中（\fontstyle[…, #aa2222] の色や ]@名前 など）は、タグやラベルとして読まない。いったん隠して、最後に戻す
+    const treeKeep = [];
+    if (t.includes("{tree:")) {
+      let out = "", i = 0;
+      while (i < t.length) {
+        const k = t.indexOf("{tree:", i); if (k < 0) { out += t.slice(i); break; }
+        let d = 0, z = k;
+        for (; z < t.length; z++) { const ch = t[z]; if (ch === "\\") { z++; continue; } if (ch === "{") d++; else if (ch === "}" && --d === 0) break; }
+        if (z >= t.length) { out += t.slice(i); break; }
+        out += t.slice(i, k) + `\uE010${treeKeep.length}\uE011`; treeKeep.push(t.slice(k, z + 1)); i = z + 1;
+      }
+      t = out;
+    }
     // 仮説などの通し番号：#H（そのまま）・#HB（[ ]）・#HP（( )）、後ろに「J-」などの接頭辞
     // #HBJ- など。かっこの印（B=[ ]・P=( )）の後ろにもう1つ B があれば番号を太字に（#HBBJ- → [J-1] を太字）
     // 接頭辞に {ラベル}- と書くと、そのラベルの仮説の番号が接頭辞になる（#HBB{u1}- → [U-1-1]、[U-1-2]…。系の系も同じ）
@@ -1401,6 +1439,7 @@ function compileOne(tree, opts) {
     if ([...tags].some(x => /^sec\d{1,2}$/.test(x))) tags.add("sec");
     // #exn：番号を数えない例文（表示上は次の #ex と同じ番号。参照すると警告）
     const exn = tags.has("exn"); if (exn) { tags.add("ex"); exnLineSet.add(node.line); }
+    if (treeKeep.length) t = t.replace(/\uE010(\d+)\uE011/g, (m, k) => treeKeep[+k]);
     const r = { tags, labels, text: t, hyp, line: node.line, exMark, exn };
     if (tags.has("fntext") || tags.has("footnotetext")) { r.fntext = true; tags.add("fn"); }  // 本文には出さない（脚注の中身だけ）
     cache.set(node, r);
@@ -9342,7 +9381,7 @@ let posRestoredTwice = false;
 </script>
 <script type="module">
 // 樹形図の部品 dendrograph-core（MIT License, https://github.com/mugeikug/dendrograph）。新しい版は、ファイルを足してここの版番号を変える
-try { window.DG = await import("./dendrograph-core-0.4.3.js"); } catch (e) { window.DG_FAIL = String(e && e.message || e); }
+try { window.DG = await import("./dendrograph-core-0.6.0.js"); } catch (e) { window.DG_FAIL = String(e && e.message || e); }
 dispatchEvent(new Event("dg-ready"));
 </script>
 </body>
