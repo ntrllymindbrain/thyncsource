@@ -772,7 +772,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.55</div>
+    <div class="ver">v2.56</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1233,7 +1233,7 @@ function dgTree(raw) {
   if (dgCache.has(key)) return dgCache.get(key);
   let r;
   try {
-    // dendrograph-core 0.4 系：\linestyle・\path・\domain・\treesize・\branchstyle、移動の矢印、三角形の中の句（roof）、線のラベルまで本体と同じ形で描く
+    // dendrograph-core 0.10 系：\linestyle・\path・\domain・\treesize・\branchstyle、移動の矢印、三角形の中の句（roof）、線のラベルまで本体と同じ形で描く
     const doc = D.parseDocument ? D.parseDocument(text) : { tree: D.parseTree(text) };
     const tree = doc.tree, bw = doc.branchWidthPt || 1, lineStyles = doc.lineStyles;
     const sx = (doc.treeSize && doc.treeSize.width) || 1, sy = (doc.treeSize && doc.treeSize.height) || 1;
@@ -1243,8 +1243,10 @@ function dgTree(raw) {
     const fst = doc.fontStyle && Object.keys(doc.fontStyle).length ? doc.fontStyle : null;
     const hasFace = !!(fst && (fst.face || fst.cjkFace));
     const measureText = (t, size, ff) => { dgCtx.font = `${size}px ${hasFace && ff ? ff : font}`; return dgCtx.measureText(t).width; };
-    let o = { ...D.defaultLayoutOptions, fontSize: 16, measureText, branchWidthPt: bw, scaleY: sy };
-    if (fst && D.applyFontStyle) o = { ...D.applyFontStyle(o, fst), measureText, branchWidthPt: bw, scaleY: sy };
+    // v0.6.1：横の比率も scaleX に。v0.9.2：lineStyles を渡すと「コ」の字の線の縦の部分も避けて並べる
+    const extra = { measureText, branchWidthPt: bw, scaleY: sy, scaleX: sx, lineStyles };
+    let o = { ...D.defaultLayoutOptions, fontSize: 16, ...extra };
+    if (fst && D.applyFontStyle) o = { ...D.applyFontStyle(o, fst), ...extra };
     const fs = o.fontSize, faceCss = hasFace && o.font ? o.font.css : "", txtColor = fst && o.font && o.font.color ? "#" + o.font.color : "currentColor";
     const L = D.layoutTree(tree, o);
     const drop = n => D.dropShift ? D.dropShift(n, sy) || 0 : 0;
@@ -1253,26 +1255,45 @@ function dgTree(raw) {
     const col = c => c ? "#" + String(c).replace(/^#/, "") : "currentColor";
     const dash = (type, w, len, closed) => { if (!D.dashArray || !type || type === "solid") return ""; const da = D.dashArray(type, w, len, closed); return da ? ` stroke-dasharray="${da}"` : ""; };
     const lineAttr = (wpx, type, len, closed) => ` stroke-width="${f(wpx)}"${dash(type, wpx, len, closed)}${type === "dotted" ? ' stroke-linecap="round"' : ""}`;
+    // 二重線（v0.8.0）：2本の線を描く。points は [{x,y},…]
+    const dbl = (points, wpx, closed, stroke) => D.doubleLinePath ? `<path d="${D.doubleLinePath(points, wpx, !!closed)}"${stroke ? ` stroke="${stroke}"` : ""} stroke-width="${f(wpx)}" fill="none"/>` : "";
+    const seg = (points, wpx, type, closed, stroke) => {
+      if (type === "double") return dbl(points, wpx, closed, stroke);
+      const d = "M" + points.map(p => `${f(p.x)} ${f(p.y)}`).join("L") + (closed ? "Z" : "");
+      let len = 0; for (let k = 1; k < points.length; k++) len += Math.hypot(points[k].x - points[k - 1].x, points[k].y - points[k - 1].y);
+      if (closed && points.length > 1) len += Math.hypot(points[0].x - points[points.length - 1].x, points[0].y - points[points.length - 1].y);
+      return `<path d="${d}"${stroke ? ` stroke="${stroke}"` : ""}${lineAttr(wpx, type, len, closed)}/>`;
+    };
     const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
-    // 線の端の印（本体と同じ形）。種類・色・太さごとに1つ
+    // 線の端の印（v0.10.0：本体と同じ形・大きさ）。種類・色・大きさごとに1つ
     const markers = new Map();
-    const mark = (kind, color, wpx) => {
+    const SMALL = { circle: '<circle cx="5" cy="5" r="5"/>', square: '<rect x="0" y="0" width="10" height="10"/>', diamond: '<path d="M 10 5 L 5 0 L 0 5 L 5 10 z"/>' };
+    const headSize = (wpx, size) => size || (D.arrowheadSize ? D.arrowheadSize(wpx, fs) : fs * .4 + wpx * 2);
+    const mark = (kind, color, wpx, size) => {
       if (!kind || kind === "none") return "";
-      const c = col(color), id = `dg-m-${kind}-${String(color || "cur").replace(/\W/g, "")}-${String(f(wpx)).replace(".", "_")}`;
+      const hs = headSize(wpx, size);
+      const c = col(color), id = `dg-m-${kind}-${String(color || "cur").replace(/\W/g, "")}-${String(f(hs)).replace(".", "_")}`;
       if (!markers.has(id)) {
-        const side = f(wpx * 2 + 8 / 3);
-        markers.set(id, kind === "arrow"
-          ? `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="${side}" markerHeight="${side}" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${c}"/></marker>`
-          : `<marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto-start-reverse">${kind === "square" ? `<rect x="0" y="0" width="10" height="10" fill="${c}"/>` : `<circle cx="5" cy="5" r="5" fill="${c}"/>`}</marker>`);
+        if (kind === "arrow" || kind === "wedge")
+          markers.set(id, `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="${f(hs)}" markerHeight="${f(hs)}" orient="auto-start-reverse"><path d="${kind === "wedge" ? "M 0 0.5 L 10 5 L 0 9.5 L 4.5 5 z" : "M 0 0 L 10 5 L 0 10 z"}" fill="${c}"/></marker>`);
+        else {
+          const sz = D.smallMarkerHalf ? D.smallMarkerHalf(kind, hs) * 2 : hs * .7;
+          markers.set(id, `<marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="${f(sz)}" markerHeight="${f(sz)}" orient="auto-start-reverse"><g fill="${c}">${SMALL[kind] || SMALL.circle}</g></marker>`);
+        }
       }
       return `url(#${id})`;
     };
-    const pieceSvg = (pieces, wpx, type, color, headFrom, headTo) => {
+    // 矢印・\path の線。二重線なら doublePieces を描き、印は pieces（線なし）に付ける
+    const pieceSvg = (pieces, wpx, type, color, headFrom, headTo, sizeFrom, sizeTo, dpieces) => {
       const ps = pieces && pieces.length ? pieces : [];
-      return ps.map((d, k) => {
-        const ms = k === 0 ? mark(headFrom, color, wpx) : "", me = k === ps.length - 1 ? mark(headTo, color, wpx) : "";
-        return `<path d="${d}" stroke="${col(color)}"${lineAttr(wpx, type)}${ms ? ` marker-start="${ms}"` : ""}${me ? ` marker-end="${me}"` : ""}/>`;
+      const isD = type === "double" && dpieces && dpieces.length;
+      let out = isD ? dpieces.map(d => `<path d="${d}" stroke="${col(color)}" stroke-width="${f(wpx)}" fill="none"/>`).join("") : "";
+      out += ps.map((d, k) => {
+        const ms = k === 0 ? mark(headFrom, color, wpx, sizeFrom) : "", me = k === ps.length - 1 ? mark(headTo, color, wpx, sizeTo) : "";
+        if (isD && !ms && !me) return "";
+        return `<path d="${d}" stroke="${isD ? "none" : col(color)}"${isD ? ` stroke-width="${f(wpx)}"` : lineAttr(wpx, type)}${ms ? ` marker-start="${ms}"` : ""}${me ? ` marker-end="${me}"` : ""}/>`;
       }).join("");
+      return out;
     };
     const labelSvg = lab => lab && lab.segments ? dgLabel(D, lab.segments, lab.center.x, lab.baselineY, o) : "";
     let back = "", lines = "", over = "", texts = "";
@@ -1280,45 +1301,58 @@ function dgTree(raw) {
     if (D.domainShapes) for (const sh of D.domainShapes(L, o, sx, sy)) {
       const sp = sh.spec || {}, ln = sp.line;
       const fill = sp.fill ? `#${sp.fill}` : "none";
-      const stroke = ln ? ` stroke="${col(ln.color)}"${lineAttr((ln.widthPt || 1) * PX, ln.lineType, undefined, true)}` : ' stroke="none"';
-      if (sh.kind === "rect") back += `<rect x="${f(sh.box.x)}" y="${f(sh.box.y)}" width="${f(sh.box.w)}" height="${f(sh.box.h)}" fill="${fill}"${stroke}/>`;
+      const isD = ln && ln.lineType === "double", lw = ln ? (ln.widthPt || 1) * PX : 0;
+      const stroke = ln && !isD ? ` stroke="${col(ln.color)}"${lineAttr(lw, ln.lineType, undefined, true)}` : ' stroke="none"';
+      if (isD) {
+        const pts = sh.kind === "polygon" ? sh.points : sh.kind === "ellipse" ? (D.ellipseOutline ? D.ellipseOutline(sh.box) : []) : (D.rectOutline ? D.rectOutline(sh.box, sh.radius || 0) : []);
+        // 塗りは元の図形（枠線なし）、枠線は二重線で
+        sh._dbl = pts.length ? dbl(pts, lw, true, col(ln.color)) : "";
+      }
+      if (sh.kind === "rect") back += `<rect x="${f(sh.box.x)}" y="${f(sh.box.y)}" width="${f(sh.box.w)}" height="${f(sh.box.h)}"${sh.radius ? ` rx="${f(sh.radius)}" ry="${f(sh.radius)}"` : ""} fill="${fill}"${stroke}/>`;
       else if (sh.kind === "ellipse") back += `<ellipse cx="${f(sh.box.x + sh.box.w / 2)}" cy="${f(sh.box.y + sh.box.h / 2)}" rx="${f(sh.box.w / 2)}" ry="${f(sh.box.h / 2)}" fill="${fill}"${stroke}/>`;
       else if (sh.kind === "polygon") back += `<polygon points="${sh.points.map(p => f(p.x) + "," + f(p.y)).join(" ")}" fill="${fill}"${stroke}/>`;
+      if (sh._dbl) back += sh._dbl;
     }
     (function draw(n) {
-      const lab = n.node.label || [];
+      const lab = n.node.shared ? [] : n.node.label || []; // =名前 の葉は場所だけ（v0.8.0）
       if (lab.length) texts += dgLabel(D, lab, X(n), Y(n) + fs, o);
       if (n.node.isTriangle) {
         const st = D.branchStyleOf ? D.branchStyleOf(n.node, 0, bw) : { widthPt: bw, lineType: "solid" };
         const t0 = top(n), bt = Y(n) - drop(n) + o.rowHeight * sy, h = n.width / 2;
         const per = 2 * Math.hypot(h, bt - t0) + 2 * h;
-        if (st.lineType !== "none") lines += `<path d="M${f(X(n))} ${f(t0)}L${f(X(n) - h)} ${f(bt)}H${f(X(n) + h)}Z"${lineAttr(st.widthPt * PX, st.lineType, per, true)}/>`;
+        if (st.lineType !== "none") lines += seg([{ x: X(n), y: t0 }, { x: X(n) - h, y: bt }, { x: X(n) + h, y: bt }], st.widthPt * PX, st.lineType, true);
         if (n.node.triangleYield) texts += dgLabel(D, n.node.triangleYield, X(n), bt + fs, o);
       }
       if (n.node.roof && D.roofTriangle) {
         const st = D.branchStyleOf ? D.branchStyleOf(n.node, 0, bw) : { widthPt: bw, lineType: "solid" };
         const t = D.roofTriangle(n, o, sx, sy);
         const per = dist(t.apex, t.left) + dist(t.left, t.right) + dist(t.right, t.apex);
-        if (st.lineType !== "none") lines += `<path d="M${f(t.apex.x)} ${f(t.apex.y)}L${f(t.left.x)} ${f(t.left.y)}L${f(t.right.x)} ${f(t.right.y)}Z"${lineAttr(st.widthPt * PX, st.lineType, per, true)}/>`;
+        if (st.lineType !== "none") lines += seg([t.apex, t.left, t.right], st.widthPt * PX, st.lineType, true);
       }
       for (const c of n.children) draw(c);
     })(L.root);
     // 枝：branchLines のとおりに（太さ・破線・点線。none で伸ばした枝もここでまとまっている。roof の子への枝は含まれない）
     for (const { from, to, widthPt, lineType } of (D.branchLines ? D.branchLines(L.root, bw) : [])) {
       const a = { x: X(from), y: top(from) }, z = { x: X(to), y: Y(to) };
-      lines += `<path d="M${f(a.x)} ${f(a.y)}L${f(z.x)} ${f(z.y)}"${lineAttr(widthPt * PX, lineType, dist(a, z))}/>`;
+      lines += seg([a, z], widthPt * PX, lineType, false);
+    }
+    // 2つの節点が同じ要素を支配する枝（=名前。v0.8.0）
+    if (D.sharedBranchLines) for (const sb of D.sharedBranchLines(L, o, sx, sy)) {
+      if (sb.lineType === "none") continue;
+      const w = sb.widthPt * PX;
+      lines += sb.lineType === "double" && sb.doubleD ? (Array.isArray(sb.doubleD) ? sb.doubleD : [sb.doubleD]).map(d => `<path d="${d}" stroke-width="${f(w)}"/>`).join("") : `<path d="${sb.d}"${lineAttr(w, sb.lineType)}/>`;
     }
     // \path（枝より後、ラベルより先）
     if (D.pathLines) for (const pl of D.pathLines(L, o, sx, sy)) {
       const sp = pl.spec || {};
-      over += pieceSvg(pl.pieces, pl.widthPx || PX, sp.lineType, sp.color, sp.headFrom, sp.headTo);
+      over += pieceSvg(pl.pieces, pl.widthPx || PX, sp.lineType, sp.color, sp.headFrom, sp.headTo, pl.sizeFrom, pl.sizeTo, pl.doublePieces);
       texts += labelSvg(pl.label);
     }
     // 移動の矢印・\linestyle の線
     const conns = D.detectConnectors ? D.detectConnectors(tree) : [];
     if (conns.length && D.arrowDrawings) for (const ad of D.arrowDrawings(L, conns, o, lineStyles, sx, sy)) {
       const st = ad.style || {};
-      over += pieceSvg(ad.pieces || [ad.d], st.widthPx || PX, st.lineType, st.color, st.headFrom, st.headTo);
+      over += pieceSvg(ad.pieces || [ad.d], st.widthPx || PX, st.lineType, st.color, st.headFrom, st.headTo, st.sizeFrom, st.sizeTo, ad.doublePieces);
       texts += labelSvg(ad.label);
     }
     const bb = D.figureBounds ? D.figureBounds(L, conns, o, lineStyles, sx, sy) : { minX: 0, minY: 0, maxX: L.width, maxY: L.height };
@@ -9443,7 +9477,7 @@ let posRestoredTwice = false;
 </script>
 <script type="module">
 // 樹形図の部品 dendrograph-core（MIT License, https://github.com/mugeikug/dendrograph）。新しい版は、ファイルを足してここの版番号を変える
-try { window.DG = await import("./dendrograph-core-0.6.0.js"); } catch (e) { window.DG_FAIL = String(e && e.message || e); }
+try { window.DG = await import("./dendrograph-core-0.10.0.js"); } catch (e) { window.DG_FAIL = String(e && e.message || e); }
 dispatchEvent(new Event("dg-ready"));
 </script>
 </body>
