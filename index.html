@@ -795,7 +795,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.66</div>
+    <div class="ver">v2.67</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -9095,7 +9095,7 @@ function pubBarFor(text, line) {
   if (line == null || line < 0 || /(^|\s)#null(?=\s|$)/i.test(text || "")) return "";
   const isDoc = DOC_RE.test(text || ""), isSec = !isDoc && SEC_RE.test(text || "");
   if (!isDoc && !isSec) return "";
-  return `<span class="pub-bar" contenteditable="false" ${isSec ? `data-secline="${line}"` : `data-docline="${line}"`}><button type="button" class="pub-btn" tabindex="-1" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる（共有リンクは変わらない）（印刷の画面を出さずに作り、できたらDropboxで開く。⌥を押しながらなら印刷の画面から）"></button><button type="button" class="pub-btn" tabindex="-1" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`;
+  return `<span class="pub-bar" contenteditable="false" ${isSec ? `data-secline="${line}"` : `data-docline="${line}"`}><button type="button" class="pub-btn" tabindex="-1" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる（共有リンクは変わらない）（印刷の画面で Dropbox の Published PDF フォルダに保存すると、届いたのを確かめて開く。⌥を押しながらなら、印刷の画面なしで画像のPDFを作る）"></button><button type="button" class="pub-btn" tabindex="-1" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`;
 }
 // 表示の各文書の見出し（h1）に同じボタンを付ける
 function decoratePub(root) {
@@ -9103,13 +9103,13 @@ function decoratePub(root) {
   root.querySelectorAll("h2, h3, h4").forEach(h => {
     const r = h.dataset.b !== undefined ? lastRanges[+h.dataset.b] : null; if (!r || !(r.min >= 0)) return;
     h.classList.add("has-pub");
-    h.insertAdjacentHTML("beforeend", `<span class="pub-bar" data-secline="${r.min}"><button type="button" class="pub-btn" data-pub="publish" data-label="Publish" aria-label="Publish" title="この節だけをPDFにして Dropbox の「Published PDF」に上げる（印刷の画面を出さずに作り、できたらDropboxで開く。⌥を押しながらなら印刷の画面から）"></button><button type="button" class="pub-btn" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="この節の最新のPDFの共有リンクをコピーする"></button></span>`);
+    h.insertAdjacentHTML("beforeend", `<span class="pub-bar" data-secline="${r.min}"><button type="button" class="pub-btn" data-pub="publish" data-label="Publish" aria-label="Publish" title="この節だけをPDFにして Dropbox の「Published PDF」に上げる（印刷の画面で Dropbox の Published PDF フォルダに保存すると、届いたのを確かめて開く。⌥を押しながらなら、印刷の画面なしで画像のPDFを作る）"></button><button type="button" class="pub-btn" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="この節の最新のPDFの共有リンクをコピーする"></button></span>`);
   });
   root.querySelectorAll("h1").forEach((h, k) => {
     const r = h.dataset.b !== undefined ? lastRanges[+h.dataset.b] : null;
     const line = r && r.min >= 0 ? r.min : -1;
     h.classList.add("has-pub");
-    h.insertAdjacentHTML("beforeend", `<span class="pub-bar" data-docline="${line}" data-h1="${k}"><button type="button" class="pub-btn" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる（印刷の画面を出さずに作り、できたらDropboxで開く。⌥を押しながらなら印刷の画面から）"></button><button type="button" class="pub-btn" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`);
+    h.insertAdjacentHTML("beforeend", `<span class="pub-bar" data-docline="${line}" data-h1="${k}"><button type="button" class="pub-btn" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる（印刷の画面で Dropbox の Published PDF フォルダに保存すると、届いたのを確かめて開く。⌥を押しながらなら、印刷の画面なしで画像のPDFを作る）"></button><button type="button" class="pub-btn" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`);
   });
 }
 // 文書の見出し（h1）から、その文書のタイトルとファイル名を決める
@@ -9201,7 +9201,8 @@ async function pubStart(bar, viaPrint, win) {
   const oldTitle = document.title;
   document.title = name; // 「PDFとして保存」のファイル名がタイトル名.pdf になる
   pubPending = { name, title };
-  toast(`「${name}」を印刷の画面に出します。「PDFとして保存」で保存したら、そのファイルを選んでください`);
+  await pubSnapshot();
+  toast(`「${name}」を印刷の画面に出します。Dropbox の「Published PDF」フォルダに保存してください`);
   await new Promise(r => setTimeout(r, 300));
   try { window.print(); } catch (e) { toast("このページからは印刷できません"); }
   units.forEach(u => u.el.classList.remove("pdf-skip"));
@@ -9225,19 +9226,61 @@ async function pubStartSec(line, viaPrint, win) {
   const oldTitle = document.title;
   document.title = name;
   pubPending = { name, title: name };
-  toast(`節「${name}」を印刷の画面に出します。「PDFとして保存」で保存したら、そのファイルを選んでください`);
+  await pubSnapshot();
+  toast(`節「${name}」を印刷の画面に出します。Dropbox の「Published PDF」フォルダに保存してください`);
   await new Promise(r => setTimeout(r, 300));
   try { window.print(); } catch (e) { toast("このページからは印刷できません"); }
   document.title = oldTitle;
   renderPages(true);
   pubAsk(name);
 }
+// 印刷の前に：今の版を「名前=v日時.pdf」として残し、今の版の印（rev）を覚えておく
+async function pubSnapshot() {
+  const P = pubPending; if (!P) return;
+  const path = `${PUB_DIR}/${P.name}.pdf`;
+  P.path = path; P.rev = null; P.copy = null;
+  try {
+    const old = await dbxApi("https://api.dropboxapi.com/2/files/get_metadata", { path });
+    P.rev = old.rev;
+    const when = new Date(old.client_modified || old.server_modified || Date.now());
+    const c = await dbxApi("https://api.dropboxapi.com/2/files/copy_v2", { from_path: path, to_path: `${PUB_DIR}/${P.name}=v${pubStamp(when)}.pdf`, autorename: true });
+    P.copy = c && c.metadata && c.metadata.path_lower || null;
+  } catch (e) { if (e.status !== 409) P.err = e; }
+}
+let pubWatchTimer = null;
+function pubStopWatch() { clearTimeout(pubWatchTimer); pubWatchTimer = null; }
+// 印刷の画面で Dropbox の同期フォルダに保存されたPDFが、Dropbox に届くのを待つ。届いたら共有リンクを開く
 function pubAsk(name) {
-  setTimeout(() => {
-    $("pub-dlg-body").textContent = `「${name}.pdf」として保存したPDFを選ぶと、Dropbox の「Published PDF」フォルダの ${name}.pdf を新しい版に差し替えます（共有リンクは同じまま。前の版は ${name}=v日時.pdf として残します）。`;
-    $("pub-dlg-status").textContent = "";
-    $("pub-dlg").hidden = false; $("pub-dlg-pick").focus();
-  }, 200);
+  const P = pubPending; if (!P) return;
+  const st = $("pub-dlg-status"), pick = $("pub-dlg-pick");
+  $("pub-dlg-title").textContent = "保存されるのを待っています";
+  $("pub-dlg-body").textContent = `印刷の画面で「PDFとして保存」を選び、Dropbox の「アプリ」フォルダの中の「Published PDF」フォルダに「${name}.pdf」として保存してください（同じ名前のファイルは置き換えてかまいません。前の版は残してあります）。Dropbox に届いたら、自動で共有リンクを開きます。Chrome は前に保存した場所を覚えるので、2回目からは［保存］を押すだけで済みます。`;
+  st.textContent = "Dropbox に届くのを待っています…";
+  pick.textContent = "ほかに保存したPDFを選ぶ"; pick.onclick = null; pick.dataset.mode = "pick";
+  $("pub-dlg").hidden = false;
+  const t0 = Date.now();
+  pubStopWatch();
+  const tick = async () => {
+    if (!pubPending || pubPending !== P || $("pub-dlg").hidden) return;
+    try {
+      const m = await dbxApi("https://api.dropboxapi.com/2/files/get_metadata", { path: P.path });
+      if (m && m.rev && m.rev !== P.rev) {
+        st.textContent = "届きました。共有リンクを確かめています…";
+        const url = await pubLinkFor(P.path, true);
+        const ls = pubLinks(); ls[P.path] = url; store.set("thync.publinks", JSON.stringify(ls));
+        pubPending = null;
+        st.textContent = `Publishしました：${name}.pdf（リンクは今までと同じ）`;
+        pick.textContent = "Dropboxで開く"; pick.dataset.mode = "open"; pick.dataset.url = url;
+        const w = window.open(url, "_blank");
+        if (w) $("pub-dlg").hidden = true;
+        toast(`Publishしました：${name}.pdf`, { label: "開く", fn: () => window.open(url, "_blank") });
+        return;
+      }
+    } catch (e) { if (e.status !== 409) { st.textContent = "Dropbox を確かめられません：" + pubScopeHelp(e); } }
+    if (Date.now() - t0 > 15 * 60 * 1000) { st.textContent = "15分たっても届きませんでした。保存した場所を確かめるか、「ほかに保存したPDFを選ぶ」で上げてください。"; return; }
+    pubWatchTimer = setTimeout(tick, 3000);
+  };
+  pubWatchTimer = setTimeout(tick, 2500);
 }
 const pad2 = n => String(n).padStart(2, "0");
 function pubStamp(d) { return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}${pad2(d.getHours())}${pad2(d.getMinutes())}`; }
@@ -9251,7 +9294,8 @@ async function pubUpload(file) {
     st.textContent = "前の版を残しています…";
     let old = null;
     try { old = await dbxApi("https://api.dropboxapi.com/2/files/get_metadata", { path }); } catch (e) { if (e.status !== 409) throw e; }
-    if (old) {
+    pubStopWatch();
+    if (old && !(pubPending && pubPending.copy && pubPending.rev === old.rev)) {
       const when = new Date(old.client_modified || old.server_modified || Date.now());
       await dbxApi("https://api.dropboxapi.com/2/files/copy_v2", { from_path: path, to_path: `${PUB_DIR}/${name}=v${pubStamp(when)}.pdf`, autorename: true });
     }
@@ -9311,7 +9355,7 @@ async function pubDirect(name, pagesEls, win) {
   if (!pagesEls.length) { toast("割り付けたページがありません"); if (win) win.close(); return; }
   let blob;
   try { blob = await pubMakePdf(pagesEls, (k, n) => docStatus(`PDFを作っています… ${k} / ${n} ページ`, "ok")); }
-  catch (e) { if (win) win.close(); toast("PDFを直接作れませんでした（" + (e.message || e) + "）。⌥を押しながら［Publish］で、印刷の画面から作れます"); return; }
+  catch (e) { if (win) win.close(); toast("PDFを直接作れませんでした（" + (e.message || e) + "）。ふつうに［Publish］を押せば、印刷の画面から作れます"); return; }
   docStatus(`PDF（${pagesEls.length} ページ）を Dropbox に上げています…`, "ok");
   const url = await pubUpload(new File([blob], name + ".pdf", { type: "application/pdf" }));
   docStatus("", "ok");
@@ -9322,9 +9366,14 @@ async function pubDirect(name, pagesEls, win) {
 }
 $("root-dlg-cancel").addEventListener("click", () => { $("root-dlg").hidden = true; });
 $("root-dlg-fix").addEventListener("click", () => { $("root-dlg").hidden = true; fixExtraRoots(); toast("字下げのない行をルートの中へ下げました"); setTimeout(() => syncToWorkflowy(), 400); });
-$("pub-dlg-pick").addEventListener("click", () => $("pub-file").click());
+$("pub-dlg-pick").addEventListener("click", () => { const b = $("pub-dlg-pick"); if (b.dataset.mode === "open") { window.open(b.dataset.url, "_blank"); $("pub-dlg").hidden = true; return; } $("pub-file").click(); });
 $("pub-file").addEventListener("change", () => { const f = $("pub-file").files[0]; $("pub-file").value = ""; if (f) pubUpload(f); });
-$("pub-dlg-cancel").addEventListener("click", () => { $("pub-dlg").hidden = true; pubPending = null; });
+$("pub-dlg-cancel").addEventListener("click", async () => {
+  $("pub-dlg").hidden = true; pubStopWatch();
+  const P = pubPending; pubPending = null;
+  // 何も届かないままやめたら、印刷の前に作った「前の版」の写しは消しておく（同じものが2つ残らないように）
+  if (P && P.copy) { try { const m = await dbxApi("https://api.dropboxapi.com/2/files/get_metadata", { path: P.path }); if (m.rev === P.rev) await dbxApi("https://api.dropboxapi.com/2/files/delete_v2", { path: P.copy }); } catch (_) {} }
+});
 {
   const dz = $("pub-drop");
   dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("over"); });
@@ -9339,7 +9388,8 @@ document.addEventListener("click", e => {
   const bar = b.closest(".pub-bar");
   if (b.dataset.pub === "publish") {
     // 直接PDFを作るとき：結果のDropboxのページを開く窓を、押したその場で用意しておく（あとから開くと止められるため）
-    const viaPrint = e.altKey, win = viaPrint || !dbxConnected() ? null : window.open("about:blank", "_blank");
+    // ふつうは印刷の画面から（文字の選べるPDF）。⌥を押しながらなら、画像のPDFを直接作る
+    const viaPrint = !e.altKey, win = viaPrint || !dbxConnected() ? null : window.open("about:blank", "_blank");
     if (win) { try { win.document.title = "Publish中…"; win.document.body.innerHTML = '<p style="font:15px sans-serif;padding:2em;color:#555">PDFを作って Dropbox に上げています…</p>'; } catch (_) {} }
     pubStart(bar, viaPrint, win);
   } else pubCopy(bar);
