@@ -795,7 +795,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.67</div>
+    <div class="ver">v2.68</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -1490,6 +1490,8 @@ function compileOne(tree, opts) {
     if (tags.has("hfill")) { const k = t.indexOf("\uE000"); t = t.slice(0, k) + t.slice(k).replace(/\u3000/g, "\uE004"); }
     // 文の途中の #p（段落を改める）・#br（字下げなしの改行）は、その場所の印にする。行末のものはこれまでどおりタグとして
     t = t.replace(/(^|\s)#(p|br)(?=\s)(?!\s*(?:#[\p{L}\p{N}_-]+\s*)*$)/giu, (m, pre, w) => pre + (w.toLowerCase() === "p" ? "\uE001 " : "\uE002 "));
+    // 行末の #br の数（#br #br なら2行分の改行）
+    const brN = (t.match(/(^|\s)#br(?=\s|$)/gi) || []).length;
     // タグ：記法のタグ（#sec など）はいつも外す。それ以外の #タグ・@タグは「タグを表示」のときだけ残す
     t = t.replace(/(^|\s)#([\p{L}\p{N}_-]+)/gu, (m, pre, tag) => { const low = tag.toLowerCase(); tags.add(low); return opts.showTags && !KNOWN_TAG.has(low) && !/^(doc|sec)\d{1,2}$/.test(low) && !/^H[BP]?B?([A-Za-z0-9]+-)?$/.test(tag) ? m : pre; });
     t = t.replace(/(^|\s)@([\p{L}\p{N}_-]+)/gu, (m, pre) => opts.showTags ? m : pre);
@@ -1502,7 +1504,7 @@ function compileOne(tree, opts) {
     const exn = tags.has("exn"); if (exn) { tags.add("ex"); exnLineSet.add(node.line); }
     if (tags.has("exm")) tags.add("ex"); // #exm：ミラーするたびに新しい番号で出る例文
     if (treeKeep.length) t = t.replace(/\uE010(\d+)\uE011/g, (m, k) => treeKeep[+k]);
-    const r = { tags, labels, text: t, hyp, line: node.line, exMark, exn };
+    const r = { tags, labels, text: t, hyp, line: node.line, exMark, exn, brN };
     if (tags.has("fntext") || tags.has("footnotetext")) { r.fntext = true; tags.add("fn"); }  // 本文には出さない（脚注の中身だけ）
     cache.set(node, r);
     return r;
@@ -2070,7 +2072,8 @@ function compileOne(tree, opts) {
         fnPlaced = true;
       }
       if (text) { addSentence(text, fns, c.line); fnPlaced = true; if (c.completed) para.parts[para.parts.length - 1].done = true; }
-      if (br && para && para.parts.length) para.parts[para.parts.length - 1].br = true;
+      // #br の数だけ改行（文のない #br だけの行は、前の文の後ろの改行を1つ増やす）
+      if (br && para && para.parts.length) { const lp = para.parts[para.parts.length - 1]; lp.br = (typeof lp.br === "number" ? lp.br : lp.br ? 1 : 0) + Math.max(1, inf.brN || 1); }
       // 文のない行の #fn：前の文に付ける（文があれば上で付け済み。二重に付けない）
       if (!fnPlaced && fns.length && para && para.parts.length) para.parts[para.parts.length - 1].fns.push(...fns);
       if (para) { touch(para, c.line, c.lastLine); fnNodes.forEach(k => touch(para, k.line, subEnd(k))); }
@@ -2512,7 +2515,7 @@ function compileOne(tree, opts) {
     } else if (b.type === "p") {
       let out = "", prev = null;
       let brk = false;
-      for (const p of b.parts) { if (brk) out += "<br>"; else if (prev !== null && needSpace(prev, p.text)) out += " "; brk = !!p.br; out += `<span class="bk${p.mirror !== undefined ? " mir" : ""}"${cAttr(p.line)}>` +
+      for (const p of b.parts) { if (brk) out += "<br>".repeat(brk); else if (prev !== null && needSpace(prev, p.text)) out += " "; brk = typeof p.br === "number" ? p.br : p.br ? 1 : 0; out += `<span class="bk${p.mirror !== undefined ? " mir" : ""}"${cAttr(p.line)}>` +
         (p.mirror !== undefined ? `<button type="button" class="mir-mark" data-mirror-src="${p.mirror}" title="ミラー：押すと元の場所へ">◇</button>` : "") + R(p.text) + fnHTML(p.fns) + `</span>`; prev = p.text; }
       // 例文のすぐ後の段落は字下げしない（文の続き）。字下げしたいときは、その段落の頭に #p を書く
       html += `<p${afterEx && !b.explicit ? ` class="noind"` : ""}${at}>${out}</p>`;
