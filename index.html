@@ -795,7 +795,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.65</div>
+    <div class="ver">v2.66</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -9095,7 +9095,7 @@ function pubBarFor(text, line) {
   if (line == null || line < 0 || /(^|\s)#null(?=\s|$)/i.test(text || "")) return "";
   const isDoc = DOC_RE.test(text || ""), isSec = !isDoc && SEC_RE.test(text || "");
   if (!isDoc && !isSec) return "";
-  return `<span class="pub-bar" contenteditable="false" ${isSec ? `data-secline="${line}"` : `data-docline="${line}"`}><button type="button" class="pub-btn" tabindex="-1" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる（共有リンクは変わらない）"></button><button type="button" class="pub-btn" tabindex="-1" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`;
+  return `<span class="pub-bar" contenteditable="false" ${isSec ? `data-secline="${line}"` : `data-docline="${line}"`}><button type="button" class="pub-btn" tabindex="-1" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる（共有リンクは変わらない）（印刷の画面を出さずに作り、できたらDropboxで開く。⌥を押しながらなら印刷の画面から）"></button><button type="button" class="pub-btn" tabindex="-1" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`;
 }
 // 表示の各文書の見出し（h1）に同じボタンを付ける
 function decoratePub(root) {
@@ -9103,13 +9103,13 @@ function decoratePub(root) {
   root.querySelectorAll("h2, h3, h4").forEach(h => {
     const r = h.dataset.b !== undefined ? lastRanges[+h.dataset.b] : null; if (!r || !(r.min >= 0)) return;
     h.classList.add("has-pub");
-    h.insertAdjacentHTML("beforeend", `<span class="pub-bar" data-secline="${r.min}"><button type="button" class="pub-btn" data-pub="publish" data-label="Publish" aria-label="Publish" title="この節だけをPDFにして Dropbox の「Published PDF」に上げる"></button><button type="button" class="pub-btn" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="この節の最新のPDFの共有リンクをコピーする"></button></span>`);
+    h.insertAdjacentHTML("beforeend", `<span class="pub-bar" data-secline="${r.min}"><button type="button" class="pub-btn" data-pub="publish" data-label="Publish" aria-label="Publish" title="この節だけをPDFにして Dropbox の「Published PDF」に上げる（印刷の画面を出さずに作り、できたらDropboxで開く。⌥を押しながらなら印刷の画面から）"></button><button type="button" class="pub-btn" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="この節の最新のPDFの共有リンクをコピーする"></button></span>`);
   });
   root.querySelectorAll("h1").forEach((h, k) => {
     const r = h.dataset.b !== undefined ? lastRanges[+h.dataset.b] : null;
     const line = r && r.min >= 0 ? r.min : -1;
     h.classList.add("has-pub");
-    h.insertAdjacentHTML("beforeend", `<span class="pub-bar" data-docline="${line}" data-h1="${k}"><button type="button" class="pub-btn" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる"></button><button type="button" class="pub-btn" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`);
+    h.insertAdjacentHTML("beforeend", `<span class="pub-bar" data-docline="${line}" data-h1="${k}"><button type="button" class="pub-btn" data-pub="publish" data-label="Publish" aria-label="Publish" title="この文書をPDFにして Dropbox の「Published PDF」に上げる（印刷の画面を出さずに作り、できたらDropboxで開く。⌥を押しながらなら印刷の画面から）"></button><button type="button" class="pub-btn" data-pub="copy" data-label="Copy URL" aria-label="Copy URL" title="最新のPDFの共有リンクをコピーする"></button></span>`);
   });
 }
 // 文書の見出し（h1）から、その文書のタイトルとファイル名を決める
@@ -9176,9 +9176,9 @@ async function pubCopy(bar) {
   copyText(url); toast("最新のPDFのリンクをコピーしました：" + url);
 }
 let pubPending = null;
-async function pubStart(bar) {
-  if (!dbxConnected()) { toast("Dropboxにつないでいません（Workflowy接続の画面から「Dropboxにつなぐ」）"); return; }
-  if (bar.dataset.secline !== undefined) return pubStartSec(+bar.dataset.secline);
+async function pubStart(bar, viaPrint, win) {
+  if (!dbxConnected()) { if (win) win.close(); toast("Dropboxにつないでいません（Workflowy接続の画面から「Dropboxにつなぐ」）"); return; }
+  if (bar.dataset.secline !== undefined) return pubStartSec(+bar.dataset.secline, viaPrint, win);
   const line = +bar.dataset.docline, idx = bar.dataset.h1 !== undefined ? +bar.dataset.h1 : -1;
   if (viewMode !== "page") { viewMode = "page"; store.set("thync.view", viewMode); applyViewMode(); }
   clearTimeout(pagesTimer);
@@ -9191,6 +9191,13 @@ async function pubStart(bar) {
   // その文書のページだけを印刷する
   const units = docUnits(), mine = units.find(u => u.el.contains(h)), d = mine ? mine.doc : 0;
   units.forEach(u => u.el.classList.toggle("pdf-skip", u.doc !== d));
+  if (!viaPrint) {
+    pubPending = { name, title };
+    const pagesEls = [...host.querySelectorAll(".pagedjs_page")].filter(p => !p.closest(".pdf-skip") && !p.classList.contains("pdf-skip"));
+    try { await pubDirect(name, pagesEls, win); }
+    finally { units.forEach(u => u.el.classList.remove("pdf-skip")); if (pageDocPick != null) { pageDocPick = null; renderPages(true); } }
+    return;
+  }
   const oldTitle = document.title;
   document.title = name; // 「PDFとして保存」のファイル名がタイトル名.pdf になる
   pubPending = { name, title };
@@ -9203,12 +9210,18 @@ async function pubStart(bar) {
   pubAsk(name);
 }
 // #sec の［Publish］：その節だけを割り付け直して印刷し、終わったら全体に戻す
-async function pubStartSec(line) {
-  const h0 = pubFindSec(paper, line); if (!h0) { toast("この節の見出しが表示に見つかりません"); return; }
-  const name = pubSecName(h0), html = pubSecHTML(line); if (!html) { toast("この節を取り出せませんでした"); return; }
+async function pubStartSec(line, viaPrint, win) {
+  const h0 = pubFindSec(paper, line); if (!h0) { if (win) win.close(); toast("この節の見出しが表示に見つかりません"); return; }
+  const name = pubSecName(h0), html = pubSecHTML(line); if (!html) { if (win) win.close(); toast("この節を取り出せませんでした"); return; }
   if (viewMode !== "page") { viewMode = "page"; store.set("thync.view", viewMode); applyViewMode(); }
   clearTimeout(pagesTimer);
   await renderPages(true, html);
+  if (!viaPrint) {
+    pubPending = { name, title: name };
+    try { await pubDirect(name, [...$("pages").querySelectorAll(".pagedjs_page")], win); }
+    finally { renderPages(true); }
+    return;
+  }
   const oldTitle = document.title;
   document.title = name;
   pubPending = { name, title: name };
@@ -9253,8 +9266,59 @@ async function pubUpload(file) {
     const m = pubLinks(); m[path] = url; store.set("thync.publinks", JSON.stringify(m));
     $("pub-dlg").hidden = true; pubPending = null;
     toast(`Publishしました：${name}.pdf${old ? "（前の版も残しました）" : ""}。［Copy URL］でリンクをコピーできます`);
-  } catch (e) { st.textContent = "上げられませんでした：" + pubScopeHelp(e); }
+    return url;
+  } catch (e) { st.textContent = "上げられませんでした：" + pubScopeHelp(e); if ($("pub-dlg").hidden) toast("Publishできませんでした：" + pubScopeHelp(e)); return null; }
   finally { $("pub-dlg-pick").disabled = false; }
+}
+// ---- 印刷の画面を出さずに、ページ表示から直接PDFを作る ----
+// ページ1枚ずつを画像にして（ブラウザの描いたとおり）、PDFに並べる。文字は画像なので、PDFの中で文字の選択・検索はできない
+const H2I_URL = "https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js";
+const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+const loadJs = (url, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = url; sc.onload = res; sc.onerror = () => rej(new Error("部品を読み込めませんでした：" + url)); document.head.appendChild(sc); });
+async function pubMakePdf(pagesEls, onStep) {
+  await loadJs(H2I_URL, () => window.htmlToImage);
+  await loadJs(JSPDF_URL, () => window.jspdf && window.jspdf.jsPDF);
+  const host = $("pages"), z = host.style.zoom; host.style.zoom = "1";
+  // 印刷のときだけの見た目（ボタンや色分けを消すなど）を、画像にする間だけ効かせる
+  let cap = document.getElementById("pdf-cap-css");
+  if (!cap) {
+    const out = [];
+    const pre = sel => sel.split(",").map(x => "html.pdf-cap " + x.trim()).join(", ");
+    const walk = rules => { for (const r of rules) { if (r instanceof CSSStyleRule) out.push(`${pre(r.selectorText)} { ${r.style.cssText} }`); else if (r.cssRules && !(r instanceof CSSMediaRule && !/print/.test(r.media.mediaText))) walk(r.cssRules); } };
+    for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (_) { continue; } for (const r of rs) if (r instanceof CSSMediaRule && /print/.test(r.media.mediaText)) walk(r.cssRules); }
+    cap = document.createElement("style"); cap.id = "pdf-cap-css"; cap.textContent = out.join("\n"); document.head.appendChild(cap);
+  }
+  document.documentElement.classList.add("pdf-cap");
+  try {
+    let pdf = null;
+    for (let k = 0; k < pagesEls.length; k++) {
+      const pg = pagesEls[k];
+      onStep && onStep(k + 1, pagesEls.length);
+      const w = pg.offsetWidth, h = pg.offsetHeight;
+      const opt = { pixelRatio: 2.5, quality: 0.88, backgroundColor: "#ffffff", width: w, height: h, style: { margin: "0", boxShadow: "none" } };
+      let img;
+      try { img = await htmlToImage.toJpeg(pg, opt); } catch (e) { img = await htmlToImage.toJpeg(pg, { ...opt, skipFonts: true }); }
+      const mm = v => v * 25.4 / 96, W = mm(w), H = mm(h);
+      if (!pdf) pdf = new window.jspdf.jsPDF({ unit: "mm", format: [W, H], orientation: W > H ? "landscape" : "portrait", compress: true });
+      else pdf.addPage([W, H], W > H ? "landscape" : "portrait");
+      pdf.addImage(img, "JPEG", 0, 0, W, H, undefined, "FAST");
+    }
+    return pdf ? pdf.output("blob") : null;
+  } finally { host.style.zoom = z; document.documentElement.classList.remove("pdf-cap"); }
+}
+// 作ったPDFを上げて、Dropbox の共有リンク（ブラウザでPDFが見られるページ）を開く
+async function pubDirect(name, pagesEls, win) {
+  if (!pagesEls.length) { toast("割り付けたページがありません"); if (win) win.close(); return; }
+  let blob;
+  try { blob = await pubMakePdf(pagesEls, (k, n) => docStatus(`PDFを作っています… ${k} / ${n} ページ`, "ok")); }
+  catch (e) { if (win) win.close(); toast("PDFを直接作れませんでした（" + (e.message || e) + "）。⌥を押しながら［Publish］で、印刷の画面から作れます"); return; }
+  docStatus(`PDF（${pagesEls.length} ページ）を Dropbox に上げています…`, "ok");
+  const url = await pubUpload(new File([blob], name + ".pdf", { type: "application/pdf" }));
+  docStatus("", "ok");
+  if (!url) { if (win) win.close(); return; }
+  if (win && !win.closed) { try { win.location.href = url; return; } catch (_) {} }
+  const w2 = window.open(url, "_blank");
+  if (!w2) toast(`Publishしました。ここを押すとDropboxで開きます`, { label: "開く", fn: () => window.open(url, "_blank") });
 }
 $("root-dlg-cancel").addEventListener("click", () => { $("root-dlg").hidden = true; });
 $("root-dlg-fix").addEventListener("click", () => { $("root-dlg").hidden = true; fixExtraRoots(); toast("字下げのない行をルートの中へ下げました"); setTimeout(() => syncToWorkflowy(), 400); });
@@ -9273,7 +9337,12 @@ document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest(".pub-btn"); if (!b) return;
   e.preventDefault(); e.stopPropagation();
   const bar = b.closest(".pub-bar");
-  if (b.dataset.pub === "publish") pubStart(bar); else pubCopy(bar);
+  if (b.dataset.pub === "publish") {
+    // 直接PDFを作るとき：結果のDropboxのページを開く窓を、押したその場で用意しておく（あとから開くと止められるため）
+    const viaPrint = e.altKey, win = viaPrint || !dbxConnected() ? null : window.open("about:blank", "_blank");
+    if (win) { try { win.document.title = "Publish中…"; win.document.body.innerHTML = '<p style="font:15px sans-serif;padding:2em;color:#555">PDFを作って Dropbox に上げています…</p>'; } catch (_) {} }
+    pubStart(bar, viaPrint, win);
+  } else pubCopy(bar);
 }, true);
 
 /* ---------- Dropbox（画像置き場） ----------
