@@ -245,6 +245,9 @@ textarea {
 .gl-w { display: inline-flex; flex-direction: column; }
 .gl-src { }
 .gl-pad { visibility: hidden; user-select: none; }
+/* 下の添え字（{under:…}・{rubi:…}{上}{下}）：1行目（元の字）でそろえ、下に小さく */
+.ub { display: inline-grid; justify-items: center; vertical-align: baseline; line-height: 1.15; text-indent: 0; }
+.ub > .ub-u { font-size: .5em; line-height: 1.1; white-space: nowrap; font-weight: normal; font-style: normal; }
 /* 参照などのドラッグできるリンクも、文字として選べるように（ドラッグはリンクの上から始めたときだけ） */
 .paper a[draggable="true"], #pages a[draggable="true"], .paper [data-exline], #pages [data-exline], .paper .hyp, #pages .hyp { -webkit-user-select: text; user-select: text; }
 .gl-tr { }
@@ -774,7 +777,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.60</div>
+    <div class="ver">v2.61</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -988,7 +991,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
       <h4>Workflowyと同じもの</h4><table><tr><td><kbd>Enter</kbd></td><td>次のbulletを作る（子がある行の末尾では最初の子）</td></tr><tr><td><kbd>⌘+クリック（タグ・コードの上）</kbd></td><td>そのタグ・コードを消す（#タグ・@タグ・{lbl:…}・{ref:…} など。{sc:…} のような囲みは中身を残して外す）</td></tr><tr><td><kbd>Tab ／ Shift+Tab</kbd></td><td>階層を下げる／上げる（子も一緒）</td></tr><tr><td><kbd>⌘+⌥+Shift+Tab</kbd></td><td>その場で階層を上げる（位置は動かさず、後ろの兄弟はこのbulletの子になる）</td></tr><tr><td><kbd>⌘+Shift+↑ ／ ↓</kbd></td><td>上下に移動（階層はできるだけ保つ）</td></tr><tr><td><kbd>⌥+⌘+↑ ／ ↓</kbd></td><td>前／次の兄弟へカーソルを移す</td></tr><tr><td><kbd>↑ ／ ↓</kbd></td><td>横の位置をそのままに、上／下の行へカーソルを移す（bulletをまたいでも）</td></tr><tr><td><kbd>⌥+← ／ →</kbd></td><td>このbulletの文頭／文末へカーソルを移す</td></tr><tr><td><kbd>⌘+Enter</kbd></td><td>完了にする／戻す</td></tr><tr><td><kbd>⌘+Shift+D</kbd></td><td>bulletを子ごとすぐ下に複製（中の {lbl:…} は付け替える：zzzb のような連番なら zzzc と続け、それ以外はランダムの3字。範囲を選んでいるときはまとめて）</td></tr><tr><td><kbd>⌘+Shift+Backspace</kbd></td><td>削除</td></tr><tr><td><kbd>Backspace（行頭）</kbd></td><td>前の行につなぐ（子は前の行の子になる）</td></tr><tr><td><kbd>⇧+⌥+⌘+↑ ／ ↓</kbd></td><td>このbulletの変更履歴を開く（↑↓で選び Return で差し替え・Escで閉じる・各版を「コピー」できる）</td></tr><tr><td><kbd>⌘+Shift+M</kbd></td><td>ミラーをコピー（「((」でミラー元を探す）</td></tr><tr><td><kbd>⌘+B ／ I ／ U</kbd></td><td>太字／斜体／下線</td></tr><tr><td><kbd>⌘+Shift+X</kbd></td><td>取り消し線</td></tr><tr><td><kbd>⌘+Shift+C</kbd></td><td>コード</td></tr><tr><td><kbd>⌘+K</kbd></td><td>選んだ文字をリンクにする</td></tr><tr><td><kbd>⌘+O</kbd></td><td>完了した項目の表示／非表示</td></tr><tr><td><kbd>⌘+S</kbd></td><td>履歴に記録</td></tr><tr><td><kbd>⌘+Z ／ ⌘+Y ／ ⌘+Shift+Z</kbd></td><td>取り消し／やり直し</td></tr><tr><td><kbd>⌘+.</kbd></td><td>カーソルのあるbulletにズーム</td></tr><tr><td><kbd>⌘+,</kbd></td><td>ひとつ上へズームアウト</td></tr><tr><td><kbd>黒丸をクリック</kbd></td><td>そのbulletにズーム</td></tr><tr><td><kbd>黒丸をドラッグ</kbd></td><td>そのbulletを子ごと移動（右へずらして落とすと子になる）</td></tr><tr><td><kbd>Shift+黒丸をクリック</kbd></td><td>範囲を選ぶ（選んだあと ⌘+C／⌘+X／Delete／Tab）</td></tr><tr><td><kbd>▾ ／ ▸</kbd></td><td>子を閉じる／開く</td></tr><tr><td><kbd>⌘+⌥+F</kbd></td><td>検索と置換（Enterで次、Shift+Enterで前、⌘+G／⌘+Shift+Gでも移動。置換欄でEnterは1か所、⌘+Enterはすべて）</td></tr><tr><td><kbd>⌘+/</kbd></td><td>この一覧</td></tr></table>
       <h4>thyncSource独自</h4><p style="font-size:12px;color:var(--muted)">この一覧の {lbl:xxx} の <b>xxx</b> は「ランダムの3字」の意味です（押すたびに、まだ使っていない小文字3字が入ります）。自分用のショートカットでも {lbl:xxx} と書けば同じになります。</p><table><tr><td><kbd>⌘+⌥+Shift+R</kbd></td><td>{ref:▮}</td></tr><tr><td><kbd>⌘+⌥+Shift+L</kbd></td><td>{lbl:xxx}（xxx はまだ使っていない小文字3字のランダム）</td></tr><tr><td><kbd>⌘+⌥+Shift+K</kbd></td><td>{sc:▮}（小型大文字。選んだ文字があれば囲む）</td></tr><tr><td><kbd>⌘+⌥+Shift+B</kbd></td><td>{boten:▮}（傍点。選んだ文字があれば囲む）</td></tr><tr><td><kbd>⌘+⌥+Shift+D</kbd></td><td>#draft</td></tr><tr><td><kbd>⌘+⌥+1</kbd></td><td>#sec</td></tr><tr><td><kbd>⌘+⌥+5</kbd></td><td>#ex {lbl:xxx}（xxx はまだ使っていない小文字3字。#ex {lbl:zzz} の子なら zzza, zzzb…）</td></tr><tr><td><kbd>⇧+⌥+⌘+5</kbd></td><td>#ex {lbl:xxx}（xxx はいつもランダムの3字）</td></tr><tr><td><kbd>^+⌘+Shift+5</kbd></td><td>#ex {lbl:xxx} #gl（グロス付きの例文。xxx はランダムの3字）</td></tr><tr><td><kbd>⇧+⌥+⌘+1</kbd></td><td>#sec {lbl:xxx}（xxx はランダムの3字）</td></tr><tr><td><kbd>⌘+⌥+_</kbd></td><td>_{▮}（下付き。選んだ文字があれば囲む。JISキーボードでは ⌘+⌥+⇧+ろ）</td></tr><tr><td><kbd>⌘+⌥+^</kbd></td><td>^{▮}（上付き。選んだ文字があれば囲む。JISキーボードでは ⌘+⌥+へ）</td></tr><tr><td><kbd>⌘+⌥+Shift+M</kbd></td><td>カーソルの行をメモ集へ</td></tr><tr><td><kbd>⌘+⌥+E</kbd></td><td>表示で選んだ範囲を編集欄で開く</td></tr><tr><td><kbd>Shift+Return</kbd></td><td>改段落込みの改行：カーソルの所で次のbulletを作り、頭に「#p 」を置く（そこで段落が改まる）</td></tr><tr><td><kbd>Shift+⌥+Return</kbd></td><td>カーソルの場所に #br（そこで字下げなしに改行）</td></tr><tr><td><kbd>⌘+Return</kbd></td><td>表示の中の編集欄：確定して表示に戻る</td></tr><tr><td><kbd>⌘+Shift+V</kbd></td><td>書式を落として文字だけ貼る（ふつうの ⌘V は太字・斜体を保つ）</td></tr><tr><td><kbd>Esc</kbd></td><td>編集欄を閉じる</td></tr><tr><td><kbd>⌥+クリック</kbd></td><td>表示の上で、その文のbulletにズーム</td></tr><tr><td><kbd>⌥+⌘+＝ ／ −</kbd></td><td>拡大／縮小（書いている欄ではコード、それ以外では表示。JISキーボードでは拡大は ⌥+⌘+⇧+;）</td></tr><tr><td><kbd>⌥+⌘+0</kbd></td><td>拡大・縮小を100%に戻す</td></tr><tr><td><kbd>{lbl:…}・{ref:…} などをダブルクリック</kbd></td><td>その記法をまるごとクリップボードにコピー</td></tr><tr><td><kbd>{lbl:…}・{ref:…} などをドラッグ</kbd></td><td>その記法を落とした場所へ移す（クリックはふつうの文字の編集）</td></tr><tr><td><kbd>Shift+↑ ／ ↓</kbd></td><td>最初／最後の表示行で押すとbullet全体を選び、続けて押すと上下の兄弟を選択に加える。その向きに兄弟がなければ、親のbullet（と子全部）まで広げる</td></tr></table>
       <p style="font-size:12px;color:var(--muted)">自分用のショートカット（このブラウザだけに保存）は、右端のショートカットのアイコン →「＋ 自分用を追加」で登録できます。</p>
-      <h4>覚え書き：ふりがな</h4><table><tr><td><kbd>{rubi:漢字}{かんじ}</kbd></td><td>漢字の上に「かんじ」（まとめて振る）。{rubi:漢字|かんじ} とも書ける。読みは英語でもよい（{rubi:⇒}{entail}、空白も残る）</td></tr><tr><td><kbd>{rubi:東京|とう きょう}</kbd></td><td>読みを空白か「・」で字の数だけ区切ると、1字ずつ振る（行の折り返しでも字と読みが離れない）。1字に3字以上の読みがあるときは、字の間が空かないよう熟語としてまとめて振る</td></tr><tr><td><kbd>⌘+⌥+Shift+Y</kbd></td><td>選んだ文字を {rubi:…}{} で囲み、読みの所にカーソル（何も選んでいなければ漢字の所に）</td></tr></table>
+      <h4>覚え書き：ふりがな</h4><table><tr><td><kbd>{under:⇒}{entail}</kbd></td><td>字の下に小さく添える（アンダールビ）。{under:⇒|entail} とも書ける</td></tr><tr><td><kbd>{rubi:⇒}{上}{下}</kbd></td><td>上と下に同時に添える。{rubi:⇒|上|下} とも書ける。上を空にすると {rubi:⇒}{}{下} で下だけ</td></tr><tr><td><kbd>{rubi:漢字}{かんじ}</kbd></td><td>漢字の上に「かんじ」（まとめて振る）。{rubi:漢字|かんじ} とも書ける。読みは英語でもよい（{rubi:⇒}{entail}、空白も残る）</td></tr><tr><td><kbd>{rubi:東京|とう きょう}</kbd></td><td>読みを空白か「・」で字の数だけ区切ると、1字ずつ振る（行の折り返しでも字と読みが離れない）。1字に3字以上の読みがあるときは、字の間が空かないよう熟語としてまとめて振る</td></tr><tr><td><kbd>⌘+⌥+Shift+Y</kbd></td><td>選んだ文字を {rubi:…}{} で囲み、読みの所にカーソル（何も選んでいなければ漢字の所に）</td></tr></table>
       <h4>覚え書き：文書をそこで終える・外す</h4><table><tr><td><kbd>#doc #null</kbd></td><td>その文書を丸ごと表示・PDFから外す（ほかの文書に集中したいとき）。完了にするか #null を消すと戻る</td></tr><tr><td><kbd>#terminate</kbd></td><td>このbulletから下（文書の後ろ全部）を表示・PDFに出さない。そのbulletを完了（⌘Return）にすると効かなくなる</td></tr></table>
       <h4>覚え書き：文書ごとの設定（#settings）</h4><table><tr><td><kbd>#doc の直下に #settings</kbd></td><td>その子に「名前: 値」を1行ずつ（例：ex-scope: section-plain）。詳しくはマニュアル18節</td></tr><tr><td><kbd>ex-scope</kbd></td><td>例文番号の数え直し：document（通し）／section (2.1)／section-plain (1)／subsection (2.1.1)／subsection-plain。「ページ設定」の「例文番号」でも選べる</td></tr><tr><td><kbd>#flow ／ #cols2 ／ #cols3 ／ #auto ／ #stack（＝#noflow）</kbd></td><td>親の #ex に付けて、a. b. を横に流し込む（#flow #evenly なら必ず均等幅）／列をそろえて並べる／入るなら2・3列、入らなければ縦／縦（ex-items: flow などの文書の既定を打ち消し、短くても1項目1行）。項目の末尾に #br でそこで改行。文書の既定は ex-items: flow など</td></tr><tr><td><kbd>#ex{A}</kbd></td><td>番号 (1) や a. の代わりに { } の中の文字列をそのまま使う（番号は数えない。参照もその文字列で出る）</td></tr><tr><td><kbd>#flow #evenly（#ex なしのbullet）</kbd></td><td>その子の例文 (17) (18) … を横に並べる。#flow #evenly は数だけの均等な列、#cols2・#cols3 は列の数を決める、#flow だけなら長さなりに流す。親のbulletには何も書かずタグだけにする</td></tr><tr><td><kbd>#exm</kbd></td><td>ミラーするたびに新しい番号で出る例文（{mirror:x} の所が (5) (9) … と、その場所の番号になる。ミラーの行に {lbl:y} を付ければその番号を参照できる）。元の所は #ex と同じ</td></tr><tr><td><kbd>{nomir:…} ／ #nomir</kbd></td><td>ミラーでは出さない：{nomir:…} はその文字列だけ（元の所では中身を出す）、#nomir は子のbullet（a. b. の項目・#fn の脚注など）を丸ごと</td></tr><tr><td><kbd>#exn</kbd></td><td>番号を数えない例文。表示では次の #ex と同じ番号（(1) の後の #exn はいくつ並べても (2)、次の #ex も (2)）。子の #exn も a. b. を数えない。参照すると警告。一時的に外したい例文用（完了にした #ex は番号を取ったまま、参照もできる）</td></tr><tr><td><kbd>#doc1〜#doc99</kbd></td><td>#doc の代わり（または #doc と並べて）に付けると、表示でその文書を前に出す（番号の小さい順。番号のない #doc はその後ろに原稿の順で）</td></tr><tr><td><kbd>#sec1〜#sec99</kbd></td><td>#sec の代わり（または #sec と並べて）に付けると、文書の中でその節を前に出す（同じ段の節どうしで番号の小さい順。前書きの段落は動かさない。節番号も並べ替えた順）</td></tr><tr><td><kbd>sec-ref</kbd></td><td>{ref:} で節を参照したときの書き方。%n が節番号（1.4 など）、%t が見出し。例：sec-ref: §%n → §1.4 ／ %n節 → 1.4節 ／ Section %n → Section 1.4。既定は %n（番号だけ）。「ページ設定」の「節の参照」でも選べる</td></tr><tr><td><kbd>sec-ref-1 ／ sec-ref-2 …</kbd></td><td>その段の節だけ書き方を変える（1＝いちばん上の #sec）。例：sec-ref-1: 第%n章 と sec-ref: %n節 で「第2章」「2.3節」</td></tr><tr><td><kbd>sec-refs</kbd></td><td>{ref:a,b} や {ref:a~b} でまとめて参照したときの形。例：§§%n → §§1, 2 ／ §§1–3。書かなければ §→§§、Section→Sections、%n節→「1, 2節」のように自動で作る。{refn:x} はいつも番号だけ</td></tr><tr><td><kbd>#exreset ／ #excont</kbd></td><td>#sec に付けて、その節で1に戻す／数え直さない</td></tr><tr><td><kbd>ほかの設定</kbd></td><td>lang（ja/en）・ex-format（(%n) など）・sec-ref（§%n など）・ex-items（flow／cols2…）・fig-format・page-size・margin・font-size・line-height</td></tr></table><h4>覚え書き：図</h4><table><tr><td><kbd>{fig:画像}{説明}</kbd></td><td>図を入れる。画像は URL か dropbox:/… （後ろに |60 か w=60 で幅60%）。番号は文書の順に「図1」（lang: en なら「Fig. 1」）、説明はその下に</td></tr><tr><td><kbd>{lbl:x} を同じbulletに</kbd></td><td>{ref:x} で「図1」と参照できる</td></tr><tr><td><kbd>置き場所</kbd></td><td>Web表示：その段落の後ろに中央寄せ／ページ表示：そのページの上か下（入りきらなければ次のページ）</td></tr><tr><td><kbd>fig-format: 図%n</kbd></td><td>#settings で番号の書き方を変えられる（例：Figure %n）</td></tr></table>
       <h4>覚え書き：日付（Workflowyの日付タグ）</h4><table><tr><td><kbd>12/26 ・ 2026-12-26 ・ 12月26日</kbd></td><td>打つとすぐ下に候補が出る。Tab（か候補を押す）でWorkflowyと同じ日付タグに（Workflowyで開くと日付として働く）。Esc でそのまま</td></tr><tr><td><kbd>today ・ tomorrow ・ fri ・ this fri ・ next tue ・ last mon</kbd></td><td>曜日だけならこれから来るその曜日、this は今週、next は来週、last は先週（週は月曜から）</td></tr><tr><td><kbd>今日 ・ 明日 ・ 昨日 ・ 来週火曜 ・ 今週の金曜日</kbd></td><td>日本語でも同じ</td></tr></table>
@@ -2177,8 +2180,16 @@ function compileOne(tree, opts) {
     figStore.push(`<figure class="fig" id="${id}" data-fig="${P}${n}">${img}${capHTML}</figure>`);
     return `<span class="fig-anchor" data-fig="${P}${n}"></span>`;
   }
-  function rubyHTML(base, yomi) {
+  // 下付きの添え字（アンダールビ）：base の下に小さく。ふりがなと同時なら上下両方に
+  function underHTML(inner, below) {
+    return `<span class="ub">${inner}<span class="ub-u">${R0(below.trim())}</span></span>`;
+  }
+  function rubyHTML(base, yomi, below) {
     yomi = yomi.trim();
+    if (below !== undefined && below.trim()) {
+      const top = yomi ? rubyHTML(base, yomi) : `<span class="ub-b">${R0(base)}</span>`;
+      return underHTML(top, below);
+    }
     if (!yomi) { warn(`ふりがな {rubi:${base}} の読みがありません。{rubi:${base}}{よみ} のように書いてください。`); return R0(base); }
     const parts = yomi.split(/[\s\u3000・]+/).filter(Boolean), chars = /[{<\\]/.test(base) ? null : Array.from(base);
     // 1字に読みが3字以上あると字の間が空くので、そのときは熟語ルビ（まとめて中央に）にする
@@ -2221,15 +2232,20 @@ function compileOne(tree, opts) {
             out += r.html;
             continue;
           }
-          if (name === "rubi" || name === "ruby" || name === "furi") {
+          if (name === "rubi" || name === "ruby" || name === "furi" || name === "under") {
             const close = j => { let d = 0; for (let q = j; q < s.length; q++) { if (s[q] === "{") d++; else if (s[q] === "}") { if (!d) return q; d--; } } return s.length; };
             const e1 = close(i); let body = s.slice(i, e1); i = Math.min(s.length, e1 + 1);
-            let base = body, yomi = "";
-            const bar = (() => { let d = 0; for (let q = 0; q < body.length; q++) { if (body[q] === "{") d++; else if (body[q] === "}") d--; else if (body[q] === "|" && !d) return q; } return -1; })();
-            if (bar >= 0) { base = body.slice(0, bar); yomi = body.slice(bar + 1); }
+            // {rubi:X}{上}{下}・{rubi:X|上|下}：3つ目があれば下にも。{under:X}{下}・{under:X|下}：下だけ
+            const bars = []; { let d = 0; for (let q = 0; q < body.length; q++) { if (body[q] === "{") d++; else if (body[q] === "}") d--; else if (body[q] === "|" && !d) bars.push(q); } }
+            const groups = bars.length ? [body.slice(0, bars[0]), ...bars.map((b0, k) => body.slice(b0 + 1, k + 1 < bars.length ? bars[k + 1] : body.length))] : [body];
             // 読みの { } は英語でもよい（{entail} など）。{名前:…} と {br}{toc}{lb}{rb} のような記法だけは読みにしない
-            else if (s[i] === "{" && !/^\{[a-z]+:/.test(s.slice(i)) && !/^\{(br|toc|lb|rb|#|@|\/\/)\}/.test(s.slice(i))) { const e2 = close(i + 1); yomi = s.slice(i + 1, e2); i = Math.min(s.length, e2 + 1); }
-            out += rubyHTML(base, yomi);
+            const isGroup = () => s[i] === "{" && !/^\{[a-z]+:/.test(s.slice(i)) && !/^\{(br|toc|lb|rb|#|@|\/\/)\}/.test(s.slice(i));
+            const want = name === "under" ? 2 : 3;
+            while (groups.length < want && isGroup()) { const e2 = close(i + 1); groups.push(s.slice(i + 1, e2)); i = Math.min(s.length, e2 + 1); }
+            if (name === "under") {
+              if (!(groups[1] || "").trim()) { warn(`{under:${groups[0]}} の下に書く文字がありません。{under:${groups[0]}}{文字} のように書いてください。`); out += R0(groups[0]); }
+              else out += rubyHTML(groups[0], "", groups[1]);
+            } else out += rubyHTML(groups[0], groups[1] || "", groups[2]);
             continue;
           }
           if (RAW.has(name) || /^reptext-\d+$/.test(name)) {
