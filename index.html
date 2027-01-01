@@ -464,6 +464,12 @@ body.code-dragging, body.code-dragging * { cursor: grabbing !important; user-sel
   background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; box-shadow: 0 12px 34px rgba(20,30,50,.18);
 }
 .find-pop[hidden] { display: none; }
+.fp-docs { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 6px; }
+.fp-docs[hidden] { display: none; }
+.fp-docs > b { font-weight: normal; }
+.fp-docs label { display: inline-flex; gap: 4px; align-items: center; max-width: 16em; }
+.fp-docs label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-docs label.cur span { color: var(--ink); font-weight: 600; }
 .fp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .fp-list:empty { display: none; }
 .fp-item { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; display: grid; gap: 4px; background: var(--paper); }
@@ -789,7 +795,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
 <div class="app">
   <header class="bar">
     <div class="mark"><img class="mark-icon" src="thyncSource-icon-64.png" alt="" width="22" height="22" onerror="this.remove()">thync<span>Source</span></div>
-    <div class="ver">v2.62</div>
+    <div class="ver">v2.63</div>
     <button id="btn-color" type="button" aria-pressed="false">バレットごとに色分け</button>
     <button id="btn-split" type="button" aria-pressed="false" title="下に2つの表示欄を出す（目次・参考文献など）">上下分割</button>
     <button id="btn-win" type="button" aria-expanded="false" title="編集と表示を別々のウィンドウ・別のディスプレイに分ける">ウィンドウ</button>
@@ -987,6 +993,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
     <div class="fp-row"><input type="text" id="fp-r" placeholder="置換後の文字（Enterで先頭を置換、⇧Enterで飛ばす）" autocomplete="off" spellcheck="false">
       <button type="button" id="fp-all">残りをすべて置換</button></div>
     <div class="fp-row fp-opts"><label><input type="checkbox" id="fp-case"> 大文字・小文字を区別</label><label><input type="checkbox" id="fp-re"> 正規表現</label><label id="fp-zoom-wrap" hidden><input type="checkbox" id="fp-zoom" checked> ズーム中の部分だけ</label></div>
+    <div class="fp-docs" id="fp-docs" hidden></div>
     <p class="fp-msg" id="fp-msg"></p>
     <ol class="fp-list" id="fp-list" aria-label="カーソルの位置から近い順の候補"></ol>
   </div>
@@ -1001,7 +1008,7 @@ sup.fn-sep { font-size: .62em; line-height: 0; vertical-align: super; margin: 0 
   <div class="keys-pop" id="keys-pop" hidden role="dialog" aria-label="ショートカット一覧">
     <div class="kp-head"><b>ショートカット（Mac）</b><button type="button" id="kp-close">閉じる</button></div>
     <div class="kp-body">
-      <h4>Workflowyと同じもの</h4><table><tr><td><kbd>Enter</kbd></td><td>次のbulletを作る（子がある行の末尾では最初の子）</td></tr><tr><td><kbd>⌘+クリック（タグ・コードの上）</kbd></td><td>そのタグ・コードを消す（#タグ・@タグ・{lbl:…}・{ref:…} など。{sc:…} のような囲みは中身を残して外す）</td></tr><tr><td><kbd>Tab ／ Shift+Tab</kbd></td><td>階層を下げる／上げる（子も一緒）</td></tr><tr><td><kbd>⌘+⌥+Shift+Tab</kbd></td><td>その場で階層を上げる（位置は動かさず、後ろの兄弟はこのbulletの子になる）</td></tr><tr><td><kbd>⌘+Shift+↑ ／ ↓</kbd></td><td>上下に移動（階層はできるだけ保つ）</td></tr><tr><td><kbd>⌥+⌘+↑ ／ ↓</kbd></td><td>前／次の兄弟へカーソルを移す</td></tr><tr><td><kbd>↑ ／ ↓</kbd></td><td>横の位置をそのままに、上／下の行へカーソルを移す（bulletをまたいでも）</td></tr><tr><td><kbd>⌥+← ／ →</kbd></td><td>このbulletの文頭／文末へカーソルを移す</td></tr><tr><td><kbd>⌘+Enter</kbd></td><td>完了にする／戻す</td></tr><tr><td><kbd>⌘+Shift+D</kbd></td><td>bulletを子ごとすぐ下に複製（中の {lbl:…} は付け替える：zzzb のような連番なら zzzc と続け、それ以外はランダムの3字。範囲を選んでいるときはまとめて）</td></tr><tr><td><kbd>⌘+Shift+Backspace</kbd></td><td>削除</td></tr><tr><td><kbd>Backspace（行頭）</kbd></td><td>前の行につなぐ（子は前の行の子になる）</td></tr><tr><td><kbd>⇧+⌥+⌘+↑ ／ ↓</kbd></td><td>このbulletの変更履歴を開く（↑↓で選び Return で差し替え・Escで閉じる・各版を「コピー」できる）</td></tr><tr><td><kbd>⌘+Shift+M</kbd></td><td>ミラーをコピー（「((」でミラー元を探す）</td></tr><tr><td><kbd>⌘+B ／ I ／ U</kbd></td><td>太字／斜体／下線</td></tr><tr><td><kbd>⌘+Shift+X</kbd></td><td>取り消し線</td></tr><tr><td><kbd>⌘+Shift+C</kbd></td><td>コード</td></tr><tr><td><kbd>⌘+K</kbd></td><td>選んだ文字をリンクにする</td></tr><tr><td><kbd>⌘+O</kbd></td><td>完了した項目の表示／非表示</td></tr><tr><td><kbd>⌘+S</kbd></td><td>履歴に記録</td></tr><tr><td><kbd>⌘+Z ／ ⌘+Y ／ ⌘+Shift+Z</kbd></td><td>取り消し／やり直し</td></tr><tr><td><kbd>⌘+.</kbd></td><td>カーソルのあるbulletにズーム</td></tr><tr><td><kbd>⌘+,</kbd></td><td>ひとつ上へズームアウト</td></tr><tr><td><kbd>黒丸をクリック</kbd></td><td>そのbulletにズーム</td></tr><tr><td><kbd>黒丸をドラッグ</kbd></td><td>そのbulletを子ごと移動（右へずらして落とすと子になる）</td></tr><tr><td><kbd>Shift+黒丸をクリック</kbd></td><td>範囲を選ぶ（選んだあと ⌘+C／⌘+X／Delete／Tab）</td></tr><tr><td><kbd>▾ ／ ▸</kbd></td><td>子を閉じる／開く</td></tr><tr><td><kbd>⌘+F（⌘+⌥+F）</kbd></td><td>検索と置換。カーソルの位置から近い順に3件を前後の文といっしょに出す。置換欄で Enter＝先頭の候補を置換、Shift+Enter＝飛ばす、⌘+Enter＝残りをすべて置換。カーソルも画面も動かさない（「見る」でその場所へ）。Escで閉じると元のカーソルへ戻る</td></tr><tr><td><kbd>⌘+/</kbd></td><td>この一覧</td></tr></table>
+      <h4>Workflowyと同じもの</h4><table><tr><td><kbd>Enter</kbd></td><td>次のbulletを作る（子がある行の末尾では最初の子）</td></tr><tr><td><kbd>⌘+クリック（タグ・コードの上）</kbd></td><td>そのタグ・コードを消す（#タグ・@タグ・{lbl:…}・{ref:…} など。{sc:…} のような囲みは中身を残して外す）</td></tr><tr><td><kbd>Tab ／ Shift+Tab</kbd></td><td>階層を下げる／上げる（子も一緒）</td></tr><tr><td><kbd>⌘+⌥+Shift+Tab</kbd></td><td>その場で階層を上げる（位置は動かさず、後ろの兄弟はこのbulletの子になる）</td></tr><tr><td><kbd>⌘+Shift+↑ ／ ↓</kbd></td><td>上下に移動（階層はできるだけ保つ）</td></tr><tr><td><kbd>⌥+⌘+↑ ／ ↓</kbd></td><td>前／次の兄弟へカーソルを移す</td></tr><tr><td><kbd>↑ ／ ↓</kbd></td><td>横の位置をそのままに、上／下の行へカーソルを移す（bulletをまたいでも）</td></tr><tr><td><kbd>⌥+← ／ →</kbd></td><td>このbulletの文頭／文末へカーソルを移す</td></tr><tr><td><kbd>⌘+Enter</kbd></td><td>完了にする／戻す</td></tr><tr><td><kbd>⌘+Shift+D</kbd></td><td>bulletを子ごとすぐ下に複製（中の {lbl:…} は付け替える：zzzb のような連番なら zzzc と続け、それ以外はランダムの3字。範囲を選んでいるときはまとめて）</td></tr><tr><td><kbd>⌘+Shift+Backspace</kbd></td><td>削除</td></tr><tr><td><kbd>Backspace（行頭）</kbd></td><td>前の行につなぐ（子は前の行の子になる）</td></tr><tr><td><kbd>⇧+⌥+⌘+↑ ／ ↓</kbd></td><td>このbulletの変更履歴を開く（↑↓で選び Return で差し替え・Escで閉じる・各版を「コピー」できる）</td></tr><tr><td><kbd>⌘+Shift+M</kbd></td><td>ミラーをコピー（「((」でミラー元を探す）</td></tr><tr><td><kbd>⌘+B ／ I ／ U</kbd></td><td>太字／斜体／下線</td></tr><tr><td><kbd>⌘+Shift+X</kbd></td><td>取り消し線</td></tr><tr><td><kbd>⌘+Shift+C</kbd></td><td>コード</td></tr><tr><td><kbd>⌘+K</kbd></td><td>選んだ文字をリンクにする</td></tr><tr><td><kbd>⌘+O</kbd></td><td>完了した項目の表示／非表示</td></tr><tr><td><kbd>⌘+S</kbd></td><td>履歴に記録</td></tr><tr><td><kbd>⌘+Z ／ ⌘+Y ／ ⌘+Shift+Z</kbd></td><td>取り消し／やり直し</td></tr><tr><td><kbd>⌘+.</kbd></td><td>カーソルのあるbulletにズーム</td></tr><tr><td><kbd>⌘+,</kbd></td><td>ひとつ上へズームアウト</td></tr><tr><td><kbd>黒丸をクリック</kbd></td><td>そのbulletにズーム</td></tr><tr><td><kbd>黒丸をドラッグ</kbd></td><td>そのbulletを子ごと移動（右へずらして落とすと子になる）</td></tr><tr><td><kbd>Shift+黒丸をクリック</kbd></td><td>範囲を選ぶ（選んだあと ⌘+C／⌘+X／Delete／Tab）</td></tr><tr><td><kbd>▾ ／ ▸</kbd></td><td>子を閉じる／開く</td></tr><tr><td><kbd>⌘+F（⌘+⌥+F）</kbd></td><td>検索と置換。カーソルの位置から近い順に3件を前後の文といっしょに出す。置換欄で Enter＝先頭の候補を置換、Shift+Enter＝飛ばす、⌘+Enter＝残りをすべて置換。カーソルも画面も動かさない（「見る」でその場所へ）。Escで閉じると元のカーソルへ戻る。探すのは最初はカーソルのある #doc だけ（ほかの文書は下のチェックで足す）</td></tr><tr><td><kbd>⌘+/</kbd></td><td>この一覧</td></tr></table>
       <h4>thyncSource独自</h4><p style="font-size:12px;color:var(--muted)">この一覧の {lbl:xxx} の <b>xxx</b> は「ランダムの3字」の意味です（押すたびに、まだ使っていない小文字3字が入ります）。自分用のショートカットでも {lbl:xxx} と書けば同じになります。</p><table><tr><td><kbd>⌘+⌥+Shift+R</kbd></td><td>{ref:▮}</td></tr><tr><td><kbd>⌘+⌥+Shift+L</kbd></td><td>{lbl:xxx}（xxx はまだ使っていない小文字3字のランダム）</td></tr><tr><td><kbd>⌘+⌥+Shift+K</kbd></td><td>{sc:▮}（小型大文字。選んだ文字があれば囲む）</td></tr><tr><td><kbd>⌘+⌥+Shift+B</kbd></td><td>{boten:▮}（傍点。選んだ文字があれば囲む）</td></tr><tr><td><kbd>⌘+⌥+Shift+D</kbd></td><td>#draft</td></tr><tr><td><kbd>⌘+⌥+1</kbd></td><td>#sec</td></tr><tr><td><kbd>⌘+⌥+5</kbd></td><td>#ex {lbl:xxx}（xxx はまだ使っていない小文字3字。#ex {lbl:zzz} の子なら zzza, zzzb…）</td></tr><tr><td><kbd>⇧+⌥+⌘+5</kbd></td><td>#ex {lbl:xxx}（xxx はいつもランダムの3字）</td></tr><tr><td><kbd>^+⌘+Shift+5</kbd></td><td>#ex {lbl:xxx} #gl（グロス付きの例文。xxx はランダムの3字）</td></tr><tr><td><kbd>⇧+⌥+⌘+1</kbd></td><td>#sec {lbl:xxx}（xxx はランダムの3字）</td></tr><tr><td><kbd>⌘+⌥+_</kbd></td><td>_{▮}（下付き。選んだ文字があれば囲む。JISキーボードでは ⌘+⌥+⇧+ろ）</td></tr><tr><td><kbd>⌘+⌥+^</kbd></td><td>^{▮}（上付き。選んだ文字があれば囲む。JISキーボードでは ⌘+⌥+へ）</td></tr><tr><td><kbd>⌘+⌥+Shift+M</kbd></td><td>カーソルの行をメモ集へ</td></tr><tr><td><kbd>⌘+⌥+E</kbd></td><td>表示で選んだ範囲を編集欄で開く</td></tr><tr><td><kbd>Shift+Return</kbd></td><td>改段落込みの改行：カーソルの所で次のbulletを作り、頭に「#p 」を置く（そこで段落が改まる）</td></tr><tr><td><kbd>Shift+⌥+Return</kbd></td><td>カーソルの場所に #br（そこで字下げなしに改行）</td></tr><tr><td><kbd>⌘+Return</kbd></td><td>表示の中の編集欄：確定して表示に戻る</td></tr><tr><td><kbd>⌘+Shift+V</kbd></td><td>書式を落として文字だけ貼る（ふつうの ⌘V は太字・斜体を保つ）</td></tr><tr><td><kbd>Esc</kbd></td><td>編集欄を閉じる</td></tr><tr><td><kbd>⌥+クリック</kbd></td><td>表示の上で、その文のbulletにズーム</td></tr><tr><td><kbd>⌥+⌘+＝ ／ −</kbd></td><td>拡大／縮小（書いている欄ではコード、それ以外では表示。JISキーボードでは拡大は ⌥+⌘+⇧+;）</td></tr><tr><td><kbd>⌥+⌘+0</kbd></td><td>拡大・縮小を100%に戻す</td></tr><tr><td><kbd>{lbl:…}・{ref:…} などをダブルクリック</kbd></td><td>その記法をまるごとクリップボードにコピー</td></tr><tr><td><kbd>{lbl:…}・{ref:…} などをドラッグ</kbd></td><td>その記法を落とした場所へ移す（クリックはふつうの文字の編集）</td></tr><tr><td><kbd>Shift+↑ ／ ↓</kbd></td><td>最初／最後の表示行で押すとbullet全体を選び、続けて押すと上下の兄弟を選択に加える。その向きに兄弟がなければ、親のbullet（と子全部）まで広げる</td></tr></table>
       <p style="font-size:12px;color:var(--muted)">自分用のショートカット（このブラウザだけに保存）は、右端のショートカットのアイコン →「＋ 自分用を追加」で登録できます。</p>
       <h4>覚え書き：ふりがな</h4><table><tr><td><kbd>{under:⇒}{entail}</kbd></td><td>字の下に小さく添える（アンダールビ）。{under:⇒|entail} とも書ける</td></tr><tr><td><kbd>{rubi:⇒}{上}{下}</kbd></td><td>上と下に同時に添える。{rubi:⇒|上|下} とも書ける。上を空にすると {rubi:⇒}{}{下} で下だけ</td></tr><tr><td><kbd>{rubi:漢字}{かんじ}</kbd></td><td>漢字の上に「かんじ」（まとめて振る）。{rubi:漢字|かんじ} とも書ける。読みは英語でもよい（{rubi:⇒}{entail}、空白も残る）</td></tr><tr><td><kbd>{rubi:東京|とう きょう}</kbd></td><td>読みを空白か「・」で字の数だけ区切ると、1字ずつ振る（行の折り返しでも字と読みが離れない）。1字に3字以上の読みがあるときは、字の間が空かないよう熟語としてまとめて振る</td></tr><tr><td><kbd>⌘+⌥+Shift+Y</kbd></td><td>選んだ文字を {rubi:…}{} で囲み、読みの所にカーソル（何も選んでいなければ漢字の所に）</td></tr></table>
@@ -7544,10 +7551,51 @@ function fpRegex(global = true) {
   try { return new RegExp($("fp-re").checked ? q : q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), flags); }
   catch (e) { return { error: e.message }; }
 }
+// 文書ごとの絞り込み：原稿の #doc の行と、その中の行の範囲
+function fpDocRanges(L) {
+  const out = [];
+  for (let i = 0; i < L.length; i++) {
+    if (!/^\s*[-•]\s/.test(L[i]) || !DOC_RE.test(L[i])) continue;
+    const ind = indentOf(L[i]); let z = i;
+    for (let k = i + 1; k < L.length; k++) { if (!L[k].trim()) continue; if (indentOf(L[k]) <= ind) break; z = k; }
+    const title = L[i].replace(/^\s*[-•]\s*(?:\[(?:x|COMPLETE|COMPLETED)\]\s*)?/i, "").replace(/(^|\s)[#@]\S+/g, " ").replace(/\{[a-z]+:[^}]*\}/g, "").replace(/<[^>]+>/g, "").trim() || "（題のない文書）";
+    out.push({ a: i, z, title });
+  }
+  return out;
+}
+let fpDocSel = null; // 選んだ文書の開始行の集まり（null＝文書がない／絞らない）
+function fpBuildDocs(originLine) {
+  const box = $("fp-docs"), ds = fpDocRanges(srcLines());
+  box.textContent = "";
+  if (!ds.length) { box.hidden = true; fpDocSel = null; return; }
+  // カーソルのある文書（入れ子なら、いちばん内側）だけにチェック。どの文書の中でもなければ全部
+  const inner = ds.filter(d => d.a <= originLine && originLine <= d.z).sort((x, y) => (x.z - x.a) - (y.z - y.a))[0];
+  fpDocSel = new Set(inner ? [inner.a] : ds.map(d => d.a));
+  box.hidden = false;
+  const lab = document.createElement("b"); lab.textContent = "探す文書："; box.appendChild(lab);
+  for (const d of ds) {
+    const l = document.createElement("label"); l.className = inner && d.a === inner.a ? "cur" : "";
+    l.title = d.title;
+    l.innerHTML = `<input type="checkbox" data-doc="${d.a}"${fpDocSel.has(d.a) ? " checked" : ""}><span>${esc(d.title)}</span>`;
+    box.appendChild(l);
+  }
+}
+$("fp-docs").addEventListener("change", e => {
+  const c = e.target.closest("input[data-doc]"); if (!c) return;
+  if (!fpDocSel) fpDocSel = new Set();
+  if (c.checked) fpDocSel.add(+c.dataset.doc); else fpDocSel.delete(+c.dataset.doc);
+  fpSkip.clear(); fpSearch(false);
+});
 function fpScope() {
   const L = srcLines();
-  if (zoom && $("fp-zoom").checked) return { lo: zoom.line, hi: zoom.max, L };
-  return { lo: 0, hi: L.length - 1, L };
+  let lo = 0, hi = L.length - 1;
+  if (zoom && $("fp-zoom").checked) { lo = zoom.line; hi = zoom.max; }
+  let ok = () => true;
+  if (fpDocSel) {
+    const rs = fpDocRanges(L).filter(d => fpDocSel.has(d.a));
+    ok = i => rs.some(d => d.a <= i && i <= d.z);
+  }
+  return { lo, hi, L, ok };
 }
 // 候補の一覧：検索を始めたときのカーソルの行から近い順（下へ、最後まで行ったら上から）に3件。
 // 1件ずつ「置換」「飛ばす」を決める。カーソルも画面も動かさない（「見る」を押したときだけ、その場所を示す）
@@ -7619,8 +7667,9 @@ function fpSearch(keepIdx) {
   fpHits = [];
   if (re && re.error) { msg.textContent = "正規表現の書き方に誤りがあります：" + re.error; msg.className = "fp-msg ng"; }
   else if (re) {
-    const { lo, hi, L } = fpScope();
+    const { lo, hi, L, ok } = fpScope();
     for (let i = lo; i <= hi; i++) {
+      if (!ok(i)) continue;
       re.lastIndex = 0; let m;
       while ((m = re.exec(L[i])) !== null) {
         if (m[0] === "") { re.lastIndex++; continue; }
@@ -7694,10 +7743,10 @@ function fpReplaceAll() {
     return;
   }
   const re = fpRegex(); if (!re || re.error) return;
-  const { lo, hi, L } = fpScope();
+  const { lo, hi, L, ok } = fpScope();
   let n = 0;
   const repl = $("fp-re").checked ? $("fp-r").value : $("fp-r").value.replace(/\$/g, "$$$$");
-  for (let i = lo; i <= hi; i++) L[i] = L[i].replace(re, m => { n++; return m.replace(fpRegex(false), repl); });
+  for (let i = lo; i <= hi; i++) if (ok(i)) L[i] = L[i].replace(re, m => { n++; return m.replace(fpRegex(false), repl); });
   const before = fpApply(L.join("\n"), "一括置換");
   fpSearch(false);
   toast(`${n} か所を置換しました`, { label: "取り消す", fn: () => { editors = []; src.value = before; store.set("thync.src", src.value); if (zoom) showZoomPane(); keepScroll(render); fpSearch(true); } });
@@ -7710,6 +7759,7 @@ function openFind() {
     const a0 = document.activeElement, t0 = isTA(a0) && a0.closest(".app") && a0.id !== "fp-q" && a0.id !== "fp-r" ? a0 : (lastEditTA && lastEditTA.isConnected ? lastEditTA : null);
     let line = 0; try { if (t0) line = taSrcLine(t0); else if (typeof lastTouchedLine === "number") line = lastTouchedLine; } catch (_) {}
     fpOrigin = { line, ta: t0, sel: t0 ? [t0.selectionStart, t0.selectionEnd] : null, scroll: [...document.querySelectorAll("#lp-ov, .pane-out, #pages, #src")].map(el => [el, el.scrollTop]) };
+    fpBuildDocs(line);
   }
   $("fp-zoom-wrap").hidden = !zoom;
   // 書いている欄で文字を選んでいれば、それを検索語にする
